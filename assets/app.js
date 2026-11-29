@@ -776,7 +776,8 @@ function viewBuild(){
     <div class="bar"><button type="button" class="btn primary go" data-act="to-cards" ${HN(d)===NS?"":"disabled"}>Continue to cards →</button>
       <span class="count">${HN(d)}/${NS} Heroes chosen</span>
       ${HN(d)||deckTotal(d)?`<button type="button" class="btn" data-act="new-deck">Start over</button>`:""}</div>
-    <div class="grid">${gridWithGroups(list,f,c=>{const i=d.heroes.indexOf(c.id);return cardHTML(c,{button:"pick-hero",picked:i>=0,slot:i>=0?SLOT_NAMES(d)[i].toUpperCase():""})})}</div>`;
+    <div class="grid">${gridWithGroups(list,f,c=>{const i=d.heroes.indexOf(c.id);return cardHTML(c,{button:"pick-hero",picked:i>=0,slot:i>=0?SLOT_NAMES(d)[i].toUpperCase():""})})}</div>
+    ${heroStepCardsHTML(d)}`;
   }
   const pcls=partyClasses(d);
   const f=S.b;
@@ -808,6 +809,12 @@ function viewBuild(){
     ${deckPanel(d)}
   </div>`;
 }
+/* Nov 29: on the Choose Heroes step you can look through each class's cards (read only) before you commit to a party */
+function heroStepCardsHTML(d){const pc=partyClasses(d);const cl=[...visClasses()].sort((a,b)=>clsOrder(a)-clsOrder(b)).concat(["Generic"]);
+  let cur=S.b.prevCls;if(!cur||!cl.includes(cur))cur=S.b.heroCls&&S.b.heroCls!=="all"&&cl.includes(S.b.heroCls)?S.b.heroCls:(pc[0]||cl[0]);
+  const pool=filterSort(CARDS.filter(c=>c.cls===cur&&!c.dep&&!trialsHidden(c.id)),{cls:cur,type:"all",sort:"cost",q:"",set:"all"});
+  return`<section class="hs-cards" aria-label="Browse class cards"><h2 class="party-h">Look at the cards</h2><p class="lede">See what each class can play before you choose your party. These are read only; you add cards after you pick your Heroes.</p>
+    <div class="bar">${classChips(cur,"prev-cls",cl,false)}</div><div class="grid">${pool.map(c=>cardHTML(c,{})).join("")||`<p class="note">No cards.</p>`}</div></section>`}
 function deckPanel(d){
   const total=deckTotal(d),iss=issues(d);
   const entries=Object.entries(d.cards).map(([id,q])=>({c:BYID.get(id),id,q})).filter(x=>x.q>0);
@@ -1494,7 +1501,8 @@ document.addEventListener("click",async e=>{
   else if(a==="dep-cls"){S.dep.cls=v;render()}
   else if(a==="unt-cls"){S.unt.cls=v;render()}
   else if(a==="trv-trial"){S.trv.trial=v;render()}
-  else if(a==="hero-cls"){S.b.heroCls=v;render()}
+  else if(a==="hero-cls"){S.b.heroCls=v;if(v&&v!=="all")S.b.prevCls=v;render()}
+  else if(a==="prev-cls"){S.b.prevCls=v;render()}
   else if(a==="b-cls"){S.b.cls=v;render()}
   else if(a==="clear-filters"){const f=b.dataset.scope==="cat"?S.cat:S.b;f.q="";f.type="all";f.cls="all";f.set="all";if(f===S.cat)store.set("cq.cat",S.cat);render()}
   else if(a==="inspect"){const c=BYID.get(id);if(c){inspect(c);zoomNav(b,"inspect")}}

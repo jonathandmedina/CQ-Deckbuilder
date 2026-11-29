@@ -329,7 +329,7 @@ def("Enfeeble",{t:[t("any","Hero or summon")],run(c){buff(c.t[0],{zeroDef:1})}})
 def("Disarm",{t:[EQ],run(c){if(c.t[0])E.unequip(c.s,c.t[0])}});
 /* Update 40 (Nov 19, 2026): Brutality's Choice (Barbarian) and Vonugutt's Choice (Mage) */
 def("Brutality's Choice",M(2,[{label:"This Hero gains +2 Strength this turn",run:c=>{if(c.actor){buff(c.actor,{str:2});log(c,`${c.actor.name} gains +2 STR this turn.`)}}},{label:"Destroy target equipment",t:[EQ],run:c=>{if(c.t[0])destroy(c,c.t[0])}},{label:"The next time this Hero deals damage, Wound that enemy twice",run:c=>{if(c.actor){c.actor.fl.brutalWound=true;log(c,`The next time ${c.actor.name} deals damage, that enemy is Wounded twice.`)}}}]));
-def("Vonugutt's Choice",M(2,[{label:"Conjure a Spell Damage Pillar",run:c=>pillar(c,"Spell Damage Pillar")},{label:"Burn any target twice",t:[ANY],run:c=>st(c,c.t[0],"burn",2)},{label:"Stun any target twice",t:[ANY],run:c=>st(c,c.t[0],"stun",2)}]));
+def("Vonugutt's Choice",M(2,[{label:"Conjure a Spell Damage Pillar",run:c=>pillar(c,"Spell Damage Pillar")},{label:"Burn any target twice",t:[ANY],run:c=>st(c,c.t[0],"burn",2)},{label:"Stun any target",t:[ANY],run:c=>st(c,c.t[0],"stun",1)}]));
 def("Shatter",{t:[EQ],run(c){destroy(c,c.t[0])}});
 def("Disenchant",{t:[t("ench","enchantment")],run(c){destroy(c,c.t[0])}});
 def("Naturalize",{t:[ITEM],run(c){destroy(c,c.t[0])}});
@@ -596,7 +596,7 @@ def("Shadow Strike",{t:[rogueEx,t("enemy","attack target")],can:(s,pid)=>s.p[pid
 hab("Dr. Vonugutt",[{label:"Add another counter of a type on a Hero or an enemy",t:[t("any","a Hero or an enemy",(s,o,ctx)=>(o.kind==="hero"&&!o.boss)||!ctx.actor||!E.sameTeam(s,E.ctrl(s,o),E.ctrl(s,ctx.actor)))],run:c=>{const h=c.t[0];if(!h)return;const o=[];E.STATUS.forEach(k=>{if(h.st[k]>0)o.push({label:E.STATUS_NAME[k],v:k})});
     if(h.kind==="hero"&&!h.boss){if(h.plus>0)o.push({label:"Meditation",v:"plus"});if(h.fat)o.push({label:"Fatigue",v:"fat"});if(h.lvl>0&&h.lvl<6)o.push({label:"Level",v:"lvl"})}
     if(!o.length){log(c,`${h.name} has no counters.`);return}E.ask(c.s,c.pid,`Dr. Vonugutt: add another counter to ${h.name}`,o,"vonu",{h:h.uid,name:"Dr. Vonugutt"})}},
-  {label:"Double the status counters on an enemy",lvl:3,t:[t("enemy","target enemy")],run:c=>{const h=c.t[0];if(!h)return;E.STATUS.forEach(k=>{if(h.st[k]>0)E.addStatus(c.s,h,k,h.st[k])})}}]);
+  {label:"Double the status counters on an enemy",lvl:6,t:[t("enemy","target enemy")],run:c=>{const h=c.t[0];if(!h)return;E.STATUS.forEach(k=>{if(h.st[k]>0)E.addStatus(c.s,h,k,h.st[k])})}}]);
 A.vonu=(s,pid,pr,v)=>{const f=E.find(s,pr.data.h);const h=f&&f.o;if(!h||h.dead)return;if(v==="plus"){h.plus++;E.log(s,`${h.name} gets another meditation counter.`,pid)}else if(v==="fat"){h.fat=(h.fat||0)+1;E.log(s,`${h.name} gets another Fatigue counter.`,pid)}else if(v==="lvl")E.levelUp(s,h,"str");else E.addStatus(s,h,v,1)};
 /* Songweaver: restored to its activated ability (Nov 12, 2026; the brief passive version was meant for Echo Performer) */
 hab("Songweaver",[{label:"Play a Bard Tactic or Song, then duplicate it",cost:2,can:(s,pid,a)=>s.p[pid].hand.some(x=>{const d=E.DB[x.id];return d&&d.cls==="Bard"&&/Tactic|Song/.test(d.type)&&E.cardCost(s,pid,a,d,0)+2<=s.p[pid].aura}),

@@ -17,7 +17,7 @@ const want={"Lightning Bolt":["target enemy.",2],"Flame Bolt":["target enemy and
   "Snare":["When an enemy attacks",2],"Spike Pit":["When an enemy attacks",4],"Bear Trap":["When an enemy attacks",3],"Hail":["Deal 1 Ice damage to each enemy.",4]};
 for(const n in want){const r=row(n);ok(r&&r[7].includes(want[n][0])&&r[8]===want[n][1],n+" text/version: "+(r&&r[7])+" v"+(r&&r[8]));ok(r&&!/target hero|enemy hero/i.test(r[7]),n+": no Hero-only wording left")}
 const sd=ctx.__RE.find(r=>r[0]==="Staff of Doom");ok(sd[4].includes("target enemy loses")&&sd[9]===3,"Staff of Doom v3");ok(ctx.__EU["Staff of Doom"][1].includes("target enemy loses"),"Staff of Doom upgrade text");
-const vr=ctx.__RH.find(r=>r[0]==="Dr. Vonugutt");ok(/a hero or an enemy/.test(vr[6])&&/target enemy/.test(vr[6])&&vr[7]===3,"Dr. Vonugutt v3");
+const vr=ctx.__RH.find(r=>r[0]==="Dr. Vonugutt");ok(/a hero or an enemy/.test(vr[6])&&/target enemy/.test(vr[6])&&vr[7]===4,"Dr. Vonugutt v4");
 /* targeting: enemies only, summons included */
 {const s=game(3);const sum=E.makeSummon(s,1,"Wolf",true),mineS=E.makeSummon(s,0,"Wolf",true);
  for(const n of ["Lightning Bolt","Battered","Pummel","Sonic Recall","Draw Life","Mark of Doom","False Cure"]){const c=E.candidates(s,0,slot(n),{actor:s.p[0].heroes[0],card:E.DB[n]});
@@ -39,7 +39,7 @@ const vr=ctx.__RH.find(r=>r[0]==="Dr. Vonugutt");ok(/a hero or an enemy/.test(vr
  const r=E.act(s,0,{type:"play",uid:"lb1",targets:[s.p[1].heroes[0].uid]});const pr=s.pend.find(p=>p.op==="loseTo");
  ok(r.ok&&pr,"Staff of Doom asks after a spell "+(r.err||""));if(pr){const vs=pr.opts.map(o=>o.v).filter(Boolean);ok(vs.includes(sum.uid)&&!s.p[0].heroes.some(h=>vs.includes(h.uid)),"Staff of Doom: enemies only, summons included")}}
 /* Dr. Vonugutt Level 3: an enemy summon's status counters double */
-{const s=game(11);const sum=E.makeSummon(s,1,"Wolf",true);E.addStatus(s,sum,"poison",2);const v=s.p[0].heroes.find(h=>h.name==="Dr. Vonugutt");v.lvl=3;
+{const s=game(11);const sum=E.makeSummon(s,1,"Wolf",true);E.addStatus(s,sum,"poison",2);const v=s.p[0].heroes.find(h=>h.name==="Dr. Vonugutt");v.lvl=6;
  const ab=ctx.CQ_HERO_SCRIPTS["Dr. Vonugutt"][1];ab.run(E.mkCtx(s,0,v,E.DB["h:Dr. Vonugutt"],null,[sum.uid]));ok(sum.st.poison===4,"Vonugutt L3 doubles a summon's counters");
  const c=E.candidates(s,0,ab.t[0],{actor:v});ok(!s.p[0].heroes.some(h=>c.includes(h.uid)),"Vonugutt L3: enemies only");
  const c0=E.candidates(s,0,ctx.CQ_HERO_SCRIPTS["Dr. Vonugutt"][0].t[0],{actor:v});ok(s.p[0].heroes.some(h=>c0.includes(h.uid))&&c0.includes(sum.uid),"Vonugutt base: your Heroes or an enemy")}

@@ -56,7 +56,9 @@
     document.body.appendChild(svg);addEventListener("resize",()=>{anchor();arrows()});addEventListener("scroll",arrows,true)}
   function arm(){} /* Nov 20: pop-ups no longer time out */
   let seq=0;
-  function push(a){ensure();const i={id:++seq,a};items.unshift(i);while(items.length>MAX){const o=items.pop();clearTimeout(o.t)}draw()}
+  /* Nov 30: players can turn pop-ups off on their Account page (saved in this browser) */
+  const popsOff=()=>{try{return localStorage.getItem("cq.play.pops")==="off"}catch(e){return false}};
+  function push(a){if(popsOff())return;ensure();const i={id:++seq,a};items.unshift(i);while(items.length>MAX){const o=items.pop();clearTimeout(o.t)}draw()}
   function drop(id){const i=items.find(x=>x.id===id);if(!i)return;clearTimeout(i.t);items=items.filter(x=>x!==i);draw()}
   function clear(){items.forEach(i=>clearTimeout(i.t));items=[];draw()}
   function draw(){if(!wrap)return;

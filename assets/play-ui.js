@@ -1204,11 +1204,15 @@ function trigPops(s,lines,objs,uidOf){const heroish=new Set(objs.map(o=>o.name))
     /* Nov 29: triggers on your own side pop up too (they happen on their own), but only from things in play (Heroes, gear, items, summons) */
     if(!src)return;const own=trigOwner(s,src);const owner=own!=null?own:l.p;if(owner==null||owner<0||(owner===U.me&&own==null))return;
     const key=src+"|"+what+"|"+dest;if(seen.has(key))return;seen.add(key);const card=byName(src);
-    CQPop.push({who:(owner===U.me?"You":(s.p[owner]||{}).name||"Opponent")+" · Triggered ability",cardId:card?card.id:null,verb:"",name:src,dest:"",sub:what+(dest?` → ${dest}`:""),actorU:null,targetU:tg})})}
+    CQPop.push({_n:l.n,who:(owner===U.me?"You":(s.p[owner]||{}).name||"Opponent")+" · Triggered ability",cardId:card?card.id:null,verb:"",name:src,dest:"",sub:what+(dest?` → ${dest}`:""),actorU:null,targetU:tg})})}
 function opPops(s,lines){if(!window.CQPop||U.me==null)return;
+  /* Nov 30: a batch of new log lines is pushed in log order (Opening Act, triggers and actions together), so the most recent one is on top */
+  const realPush=CQPop.push,Q=[];CQPop.push=a=>Q.push(a);try{opPops0(s,lines)}finally{CQPop.push=realPush}
+  Q.map((a,i)=>[a._n==null?Infinity:a._n,i,a]).sort((x,y)=>x[0]-y[0]||x[1]-y[1]).forEach(([,,a])=>{delete a._n;realPush(a)})}
+function opPops0(s,lines){
   /* Nov 12, 2026: the Song Opening Act puts into a hand pops up for both players */
   lines.forEach(l=>{const m=/^Opening Act: (.+) puts (.+) into their hand\.$/.exec(String(l.m));if(!m)return;const c=byName(m[2]);
-    CQPop.push({who:(l.p===U.me?"You":(s.p[l.p]||{}).name||"Opponent")+" · Opening Act",cardId:c?c.id:null,verb:"puts",name:m[2],dest:"Hand",sub:"This Song goes into their hand.",actorU:null,targetU:[]})});
+    CQPop.push({_n:l.n,who:(l.p===U.me?"You":(s.p[l.p]||{}).name||"Opponent")+" · Opening Act",cardId:c?c.id:null,verb:"puts",name:m[2],dest:"Hand",sub:"This Song goes into their hand.",actorU:null,targetU:[]})});
   const objs=[];s.p.forEach(pl=>{pl.heroes.forEach(h=>objs.push(h));(pl.bf||[]).forEach(o=>objs.push(o))});
   const uidOf=n=>{const o=objs.find(x=>x.name===n);return o?o.uid:null};
   const groups=[];lines.forEach(l=>{const echo=/^Echo: /.test(l.m);const m=POP_START.exec(String(l.m).replace(/^✋ /,"").replace(/^Echo: /,"").replace(/ again\.$/,"."));if(m)m.echo=echo;const sub=m&&/^(summons|conjures|creates)$/.test(m[2])&&groups.length&&groups[groups.length-1].l.p===l.p;
@@ -1230,8 +1234,8 @@ function opPops(s,lines){if(!window.CQPop||U.me==null)return;
     const att=verb==="attacks"?byName(actor):null;
     /* Nov 29: a Hero ability shows the Hero's card; an item used by a Hero shows the item */
     const abil=verb==="uses its ability"?byName(actor):null;const abLbl=abil?(/uses its ability: (.+?)\.?$/.exec(String(g.l.m))||[])[1]||"":"";
-    if(abil){CQPop.push({who:(s.p[g.l.p]?(g.l.p===U.me?"You":s.p[g.l.p].name):"Opponent")+" · Hero ability",cardId:abil.id,verb:"",name:actor+" uses its ability",dest:"",sub:abLbl||(g.after.length?g.after[0].m:""),actorU:uidOf(actor),targetU:tgts.filter(u=>u!==uidOf(actor))});return}
-    CQPop.push({who:(g.m.echo?"Echo · ":"")+(s.p[g.l.p]?(g.l.p===U.me?"You":s.p[g.l.p].name):"Opponent")+(uidOf(actor)&&!att?" · "+actor:""),cardId:att?att.id:card?card.id:null,verb:att?"":g.m.echo?"replays":label||"",name:att?actor+" attacks":label?rest:g.l.m.replace(/\.$/,""),
+    if(abil){CQPop.push({_n:g.l.n,who:(s.p[g.l.p]?(g.l.p===U.me?"You":s.p[g.l.p].name):"Opponent")+" · Hero ability",cardId:abil.id,verb:"",name:actor+" uses its ability",dest:"",sub:abLbl||(g.after.length?g.after[0].m:""),actorU:uidOf(actor),targetU:tgts.filter(u=>u!==uidOf(actor))});return}
+    CQPop.push({_n:g.l.n,who:(g.m.echo?"Echo · ":"")+(s.p[g.l.p]?(g.l.p===U.me?"You":s.p[g.l.p].name):"Opponent")+(uidOf(actor)&&!att?" · "+actor:""),cardId:att?att.id:card?card.id:null,verb:att?"":g.m.echo?"replays":label||"",name:att?actor+" attacks":label?rest:g.l.m.replace(/\.$/,""),
       dest:g.m.echo?"":verb==="attacks"?rest:dest,sub:g.after.length?g.after[0].m.replace(/\s*\(\d+\/\d+ HP\)/,""):"",actorU:uidOf(actor),
       /* an Echo replay happens on its own at Dawn and pays no costs, so it draws no arrow (the Heroes named in its lines were exhausted when it was first played) */
       targetU:g.m.echo?[]:verb==="attacks"&&uidOf(rest)?[uidOf(rest)]:tgts})})}

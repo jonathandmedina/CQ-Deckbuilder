@@ -11,7 +11,7 @@ function resolve(s){let g=0;while(s.pend.length&&g++<20){const pr=s.pend[0];cons
 const hand=(s,pid,id)=>{const c={uid:uid(),id,owner:pid};s.p[pid].hand.push(c);return c};
 const equip=(s,h,id)=>E.equipTo(s,h,E.eqObjFromCard(s,0,{uid:uid(),id,owner:0}));
 /* data */
-const D=E.DB;ok(D["h:Deeg Farsight"]&&D["h:Deeg Farsight"].cls==="Ranger"&&D["h:Deeg Farsight"].aura===2,"Deeg in DB");
+const D=E.DB;ok(D["h:Deeg Farsight"]&&D["h:Deeg Farsight"].cls==="Ranger"&&D["h:Deeg Farsight"].aura===1,"Deeg in DB") /* Update 60: Rangers have 1 Aura */;
 ok(D["h:Jess Naturecaller"]&&D["h:Jess Naturecaller"].cls==="Druid","Jess in DB");
 ok(D["h:JD Tinkersmith"]&&D["h:JD Tinkersmith"].cls==="Artificer"&&ctx.SET2_CARDS.includes("JD Tinkersmith"),"JD in DB and gated to Set 2");
 ok(D["Deeg-Arrow"]&&D["Deeg-Arrow"].sub==="Arrow"&&D["Deeg-Arrow"].cls==="Ranger","Deeg-Arrow in DB");

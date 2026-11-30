@@ -1009,7 +1009,7 @@ function doAct(s,pid,a){const pl=P(s,pid);
     pick.forEach(o=>destroyObj(s,o));const mbUp=a0&&hasUpN(s,a0,"Multi Bow");pl.fl.multi=(pl.fl.multi||0)+(mbUp?4:3)*pick.length;if(mbUp)pl.fl.multiPierce=2;
     log(s,`Multi Bow: ${pl.name} destroys ${pick.length} Arrow${pick.length>1?"s":""}; the next Arrow deals +${pl.fl.multi} damage.`,pid);return}
   if(a.type==="useFree"){const o=find(s,a.uid).o;const isc=SC()[o.name];const c=isc.act.cost||0;if(c)pl.aura-=c;
-    log(s,`${pl.name} activates ${o.name}${c?` (${c} Aura)`:""} (no action used).`,pid);
+    log(s,`${pl.name} activates ${o.name}${c?` (${c} Aura)`:""} (no action used)${tgtTxt(s,a.targets)}.`,pid);
     withSrc(s,o.name,()=>isc.act.run(mkCtx(s,pid,null,DB[o.id],o,a.targets||[],{modes:a.modes||[]})));checkDeaths(s);return}
   /* battle actions */
   s.cur={pid,type:a.type};const actor=actorFor(s,pid);s.dmgTo=[0,0];pl.t.acts=(pl.t.acts||0)+1;
@@ -1032,14 +1032,14 @@ function doAct(s,pid,a){const pl=P(s,pid);
   if(a.type==="manualAbility"){log(s,`${actor.name} uses an ability (resolved by hand). Pay its costs in the panel.`,pid);s.pend.unshift({type:"manual",pid,title:`${actor.name}: ability`,text:DB[actor.id].rules,actor:actor.uid});return}
   if(a.type==="use"&&a.fromHand){const i=pl.hand.findIndex(x=>x.uid===a.uid);if(i<0)return;const hc=pl.hand[i];const d=DB[hc.id];const c=handArrowCost(s,pid,actor,hc);pay(s,pid,actor,c);burdenFat(s,actor);if(pl.fl.handArrow===s.round)pl.fl.handArrow=0;pl.fl.arrowDisc=0;
     if(!(s.bonus&&s.bonus.rapid&&s.bonus.uid===actor.uid))actor.ex=true;pl.hand.splice(i,1);pl.disc.push(hc);
-    log(s,`${actor.name} activates ${d.name} from ${pl.name}'s hand (${c} Aura).`,pid);
+    log(s,`${actor.name} activates ${d.name} from ${pl.name}'s hand (${c} Aura)${tgtTxt(s,a.targets)}.`,pid);
     const trig={kind:"card",item:true,src:actor,pid,targets:a.targets||[],cost:c,cls:d.cls,type:"Item",name:d.name};
     queueResolve(s,pid,{k:"item",actor:actor.uid,item:hc.uid,itemName:d.name,targets:a.targets||[],modes:a.modes||[],arrow:true,fromHand:true,refire:!!(s.bonus&&s.bonus.pid===pid&&s.bonus.refire)},trig);return}
   if(a.type==="use"){const o=find(s,a.uid).o;const isc=SC()[o.name];const fa=freeAct(s,pid,actor,o);const c=itemCost(s,pid,actor,o);pay(s,pid,actor,c);if(!fa)burdenFat(s,actor);if(def(o).sub==="Arrow"&&!fa)pl.fl.arrowDisc=0;
-    if(fa){log(s,`${actor.name} activates ${o.name} with Activate (no cost; it stays in the inventory).`,pid);const trig={kind:"card",item:true,src:actor,pid,targets:a.targets||[],cost:0,cls:def(o).cls,type:"Item",name:o.name};
+    if(fa){log(s,`${actor.name} activates ${o.name} with Activate (no cost; it stays in the inventory)${tgtTxt(s,a.targets)}.`,pid);const trig={kind:"card",item:true,src:actor,pid,targets:a.targets||[],cost:0,cls:def(o).cls,type:"Item",name:o.name};
       queueResolve(s,pid,{k:"item",actor:actor.uid,item:o.uid,itemName:o.name,targets:a.targets||[],modes:a.modes||[],arrow:false,refire:false},trig);return}
     if((def(o).sub==="Arrow"&&!(s.bonus&&s.bonus.rapid&&s.bonus.uid===actor.uid))||isc.act.ex)actor.ex=true;
-    log(s,`${actor.name} activates ${o.name}.`,pid);
+    log(s,`${actor.name} activates ${o.name}${tgtTxt(s,a.targets)}.`,pid);
     if(isc.act.exile||def(o).sub==="Arrow"){pl.inv.splice(pl.inv.indexOf(o),1);if(isc.act.exile)pl.exile.push({uid:o.uid,id:o.id,owner:o.owner});else pl.disc.push({uid:o.uid,id:o.id,owner:o.owner})}
     else if(isc.act.sac){pl.inv.splice(pl.inv.indexOf(o),1);log(s,`${pl.name} sacrifices ${o.name}.`,pid);toDisc(s,o)}
     const trig={kind:"card",item:true,src:actor,pid,targets:a.targets||[],cost:c,cls:def(o).cls,type:"Item",name:o.name};
@@ -1253,6 +1253,8 @@ function countCombo(s,pid,actor,d){if(!d||d.sub!=="Combo")return;const pl=P(s,pi
 E.countCombo=countCombo;
 E.combosThisTurn=(s,pid)=>P(s,pid).t.combos||0;
 /* opens a Hidden-card window for the opponent if one can respond, else resolves now */
+/* Nov 30: activation log lines name their targets like card plays do ("→ A, B"), so the opponent's pop-up can draw its targeting arrow */
+function tgtTxt(s,ts){ts=(ts||[]).filter(Boolean);return ts.length?" → "+ts.map(t=>{const r=resolveTarget(s,t);return r?r.name:"?"}).join(", "):""}
 function queueResolve(s,pid,cont,trig){const op=oppOf(s,pid);trig.pid=pid;
   if(!trig.noHidden&&windowFor(s,op,trig)){s.pend.unshift({type:"window",pid:op,trig,cont,mods:{}});log(s,`${P(s,op).name} may respond with a Hidden card…`);return}
   resolveCont(s,pid,cont,{})}

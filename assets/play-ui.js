@@ -95,7 +95,7 @@ html[data-skin="art"] .pl-over-why{color:#d8c3a0}
 .ph.cand,.ps.cand,.pi.cand,.pp.cand{outline:3px solid var(--warn);outline-offset:2px;cursor:crosshair}
 .ph.mansel,.ps.mansel,.pi.mansel{outline:3px dashed var(--accent);outline-offset:2px}
 .ph-top{display:flex;justify-content:space-between;gap:6px;font-size:.7rem;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
-.ph-top .mark{color:var(--ok);font-weight:800}
+.ph-top .mark{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:8px;background:#3fa34d;color:#fff;font-weight:800;letter-spacing:.04em;font-size:.62rem;line-height:1.3;box-shadow:0 0 8px rgba(63,163,77,.6)} /* Nov 30: green pill, same shape as Next To Act */
 .ph-name{font-family:var(--display);font-weight:700;font-size:1.02rem;line-height:1.1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ph-cls{font-size:.75rem;color:var(--muted);display:flex;gap:6px;align-items:center}
 .ph-cls .dot{width:8px;height:8px;border-radius:50%;background:var(--cc)}
@@ -1558,7 +1558,7 @@ function heroHTML(s,h,i,actor,cands,opts,nxt){const st=E.heroStats(s,h);const d=
   const cls=`ph${h.ex&&!h.dead?" ex":""}${h.dead?" dead":""}${h.surr?" surr":""}${isActor?" actor":""}${cands.has(h.uid)?" cand":""}${U.man&&U.manT===h.uid?" mansel":""}`;
   const hb=isActor&&s.phase==="battle"&&s.prio===U.me&&h.owner===U.me&&!s.pend.length&&!s.over&&!U.tgt&&(opts||[]).length?heroActs(s,opts,h):[];
   const hacts=hb.length?`<div class="pl-acts ph-acts" aria-label="${esc(h.name)}'s actions">${hb.join("")}</div>`:"";
-  const top=`<span class="ph-top"><span>${h.hc?"Last · Hero Construct":(s.trials?["Lead","Closer"]:E.POS)[i]||""}${isActor?' <span class="mark">· acting</span>':""}${nxt&&nxt.uid===h.uid&&!h.dead?' <span class="nta">Next To Act</span>':""}</span><span>Lv ${h.lvl}</span></span>`;
+  const top=`<span class="ph-top"><span>${h.hc?"Last · Hero Construct":(s.trials?["Lead","Closer"]:E.POS)[i]||""}${isActor?' <span class="mark">Acting</span>':""}${nxt&&nxt.uid===h.uid&&!h.dead?' <span class="nta">Next To Act</span>':""}</span><span>Lv ${h.lvl}</span></span>`;
   const extra=`${tags.length?`<span class="tags">${tags.join("")}</span>`:""}${gear?`<span class="tags">${gear}</span>`:""}`;
   if(heroArt(d))return`<div role="button" tabindex="0" class="${cls} hasart hk" style="--cc:${cc(h.cls)};--ci:${ci(h.cls)}" data-pa="obj" data-u="${h.uid}" aria-label="${esc(d.name)}, ${esc(h.cls)} Hero${h.dead?", dead":""}">
     ${top}${heroCardHTML(s,h,d,st,extra,soul,"",h.dead?soulBackHTML(h,h.owner===U.me?(opts||[]).filter(o=>o.type==="soul"&&o.hero===h.uid):[],h.owner!==U.me):"" /* Nov 19: opponents' dead heroes show the starfield back too (buttons stay unlit) */)}

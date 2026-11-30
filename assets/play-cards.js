@@ -247,10 +247,10 @@ def("Mead Offering",{run(c){c.s.p.forEach((pl,i)=>{if(!E.isBoss(c.s,i))pl.aura+=
 def("Standing Ovation",{run(c){living(c.me).forEach(h=>h.ex=false);log(c,`${c.me.name}'s Heroes ready.`)}});
 def("Tempo Change",{run(c){c.s.bonus={pid:c.pid,uid:c.actor.uid,n:3};log(c,`${c.actor.name} takes two additional actions.`)}});
 /* ===== Ranger ===== */
-const arrowNext=(c,o)=>{c.me.fl.arrowNext=Object.assign(c.me.fl.arrowNext||{},o)};
-def("Bullseye",{run(c){arrowNext(c,{ign:true});log(c,"The next Arrow ignores DEF.")}});
-def("Full Draw",{run(c){const n=c.me.fl.arrowNext;arrowNext(c,{dmg:((n&&n.dmg)||0)+4});log(c,"The next Arrow gains +4 damage.")}});
-def("Spotters",{run(c){const r=living(c.me).filter(h=>h.cls==="Ranger").length;const n=c.me.fl.arrowNext;arrowNext(c,{dmg:((n&&n.dmg)||0)+r});log(c,`The next Arrow gains +${r} damage.`)}});
+const arrowNext=(c,o,src)=>{const p=c.me.fl.arrowNext||{};c.me.fl.arrowNext=Object.assign(p,o,{src:(p.src||[]).concat(src?[src]:[])})}; /* Nov 30: remembers which cards set it up, for the middle-bar tag */
+def("Bullseye",{run(c){arrowNext(c,{ign:true},"Bullseye");log(c,"The next Arrow ignores DEF.")}});
+def("Full Draw",{run(c){const n=c.me.fl.arrowNext;arrowNext(c,{dmg:((n&&n.dmg)||0)+4},"Full Draw");log(c,"The next Arrow gains +4 damage.")}});
+def("Spotters",{run(c){const r=living(c.me).filter(h=>h.cls==="Ranger").length;const n=c.me.fl.arrowNext;arrowNext(c,{dmg:((n&&n.dmg)||0)+r},"Spotters");log(c,`The next Arrow gains +${r} damage.`)}});
 def("Reload",{run(c){const top=c.me.lib.slice(-2);if(!top.length){log(c,"Reload: the library is empty.");return}
   const room=c.me.inv.length<E.slots(c.s,c.pid);const arrows=top.filter(x=>E.DB[x.id].sub==="Arrow");
   log(c,`Reload: ${c.me.name} looks at the top ${top.length} card${top.length===1?"":"s"} of their library.`,c.pid);

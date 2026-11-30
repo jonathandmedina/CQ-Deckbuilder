@@ -1645,7 +1645,9 @@ function partyFx(s,pl){const f=pl.fl||{},r=s.round,out=[];const add=(src,txt)=>o
   if(f.preventNext)add("Smoke Trail Arrow","Prevents all damage from the next source that targets a Hero in this party");
   if(f.arrowDisc)add("Deeg's Choice",`Next Arrow this turn costs ${f.arrowDisc} less Aura`);
   if(f.handArrow===r)add("Deeg's Choice","A Ranger may activate an Arrow from hand this turn");
-  if(f.arrowNext)add("Bullseye","Next Arrow is boosted");
+  if(f.arrowNext){const n=f.arrowNext,src=(n.src||[]).filter((x,i,a)=>a.indexOf(x)===i);const dsrc=src.filter(x=>x!=="Bullseye");
+    if(n.ign)add("Bullseye","Next Arrow ignores Defense");
+    if(n.dmg)add(dsrc[0]||"",`Next Arrow +${n.dmg} damage${dsrc.length>1?" (with "+dsrc.slice(1).join(", ")+")":""}`)}
   if(f.multi)add("Multi Bow",`Next Arrow +${f.multi} damage`);
   if(f.emb&&f.emb.round===r)add("Embolden","Next Strength gain this turn is doubled");
   if(f.freeTown)add("Skeleton Key","Next Town action costs no Gold");

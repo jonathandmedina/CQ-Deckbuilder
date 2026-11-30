@@ -224,7 +224,7 @@ const RAW_CARDS=[
 [2, "Step In", "0", "Hidden", "Tactic", "", "Paladin", "0{A}: If a friendly hero would take damage, target Paladin takes that damage instead.", 1],
 [2, "Storm of Insight", "5", "", "Spell", "", "Mage", "Deal 2 Lightning damage to each enemy. Scry X, where X is the total damage dealt. Exhaust this hero.", 4],
 [2, "Stunner", "0", "", "Tactic", "", "Monk", "Your next combo card gains stun.", 1],
-[2, "Deeg's Choice", "3", "", "Tactic", "", "Ranger", "Choose two:\n- Return a non-legendary arrow from your discard pile to your hand.\n- You may activate an arrow from your hand this turn.\n- The next arrow you activate costs 1 less Aura.", 2],
+[2, "Deeg's Choice", "3", "", "Tactic", "", "Ranger", "Choose two:\n- Return a non-legendary arrow from your discard pile to your hand.\n- You may activate an arrow from your hand this turn.\n- The next arrow you activate this turn costs 1 less Aura.", 2],
 [2, "Surprise Attack", "2", "", "Tactic", "", "Rogue", "Deal damage equal to this hero's Strength. This damage ignores Defense.", 1],
 [1, "Synchronous Strike", "3", "Legendary", "Tactic", "", "Rogue", "Exhaust all Rogues you control. Deal damage equal to the combined Strength of your Rogues to any target.", 1],
 [2, "The Forbidden Tuner", "3", "", "Item", "Relic", "Bard", "Whenever you play a song, deal 1 damage to any target. Piercing 1.", 1],

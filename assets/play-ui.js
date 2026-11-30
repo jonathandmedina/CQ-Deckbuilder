@@ -1643,7 +1643,7 @@ function phaseLabel(s){return({mull:"Mulligan",dawn:"Dawn",battle:"Battle",dusk:
 /* Nov 29: party-wide effects (not on one Hero), e.g. Smoke Trail Arrow's shield, shown in the middle of the board */
 function partyFx(s,pl){const f=pl.fl||{},r=s.round,out=[];const add=(src,txt)=>out.push({src,txt});
   if(f.preventNext)add("Smoke Trail Arrow","Prevents all damage from the next source that targets a Hero in this party");
-  if(f.arrowDisc)add("Deeg's Choice",`Next Arrow costs ${f.arrowDisc} less Aura`);
+  if(f.arrowDisc)add("Deeg's Choice",`Next Arrow this turn costs ${f.arrowDisc} less Aura`);
   if(f.handArrow===r)add("Deeg's Choice","A Ranger may activate an Arrow from hand this turn");
   if(f.arrowNext)add("Bullseye","Next Arrow is boosted");
   if(f.multi)add("Multi Bow",`Next Arrow +${f.multi} damage`);

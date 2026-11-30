@@ -585,7 +585,7 @@ def("Rapid Shot",{can:(s,pid,a)=>!!a&&s.p[pid].inv.some(o=>!o.fd&&(E.DB[o.id]||{
   log(c,`Rapid Shot: ${c.actor.name} may activate two Arrows now (Piercing 1), then it's exhausted.`)}});
 def("Deeg's Choice",M(2,[{label:"Return a non-Legendary Arrow from your discard pile to your hand",run:c=>{const ar=c.me.disc.filter(x=>{const d=E.DB[x.id];return d.sub==="Arrow"&&d.sup!=="Legendary"});if(ar.length)E.pushChoose(c.s,c.pid,{title:"Deeg's Choice: return an Arrow to your hand",cards:ar.map(x=>x.uid),min:1,max:1,op:"fromDisc"});else log(c,"No non-Legendary Arrow in your discard pile.")}},
   {label:"You may activate an Arrow from your hand this turn",run:c=>{c.me.fl.handArrow=c.s.round;log(c,"This turn, one of your Rangers may activate an Arrow from your hand.")}},
-  {label:"The next Arrow you activate costs 1 less Aura",run:c=>{c.me.fl.arrowDisc=(c.me.fl.arrowDisc||0)+1;log(c,"The next Arrow you activate costs 1 less Aura.")}}]));
+  {label:"The next Arrow you activate this turn costs 1 less Aura",run:c=>{c.me.fl.arrowDisc=(c.me.fl.arrowDisc||0)+1;log(c,"The next Arrow you activate this turn costs 1 less Aura.")}}]));
 OPS.setTrap=(s,pid,pr,picks)=>{const pl=s.p[pid];picks.forEach(u=>{const i=pl.hand.findIndex(x=>x.uid===u);if(i>=0){const c=pl.hand.splice(i,1)[0];pl.inv.push(Object.assign({kind:"card",fd:true,name:E.DB[c.id].name},c));E.log(s,`${pl.name} sets a Trap face down.`,pid)}})};
 /* Rogue */
 def("Hack and Slash",{run(c){if(daggers(c.actor,c.s).length>=2){c.actor.fl.hackRound=c.s.round;log(c,`${c.actor.name}'s next attack this turn hits two targets.`)}else log(c,`${c.actor.name} doesn't have two Daggers equipped.`)}});

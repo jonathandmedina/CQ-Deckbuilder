@@ -25,6 +25,18 @@ const CSS=`
 /* Nov 29: Next game (sideboard) / Rematch is green on the far left; Return to Lobby on the far right */
 .pl-over-acts>.pl-next{order:-1;margin-right:auto;background:linear-gradient(#3fa34d,#24702f)!important;border-color:#6fd37d!important;color:#fff!important}.pl-over-acts>.pl-next:not(:disabled):hover{filter:brightness(1.1)}
 .pl-over-acts:has(.pl-next)>[data-pa=leave]{order:99}
+/* Nov 29: Next To Act tag; party-wide effects drawn as a smoke trail across the middle bar */
+.ph-top .nta{display:inline-block;margin-left:4px;padding:1px 6px;border-radius:8px;background:#F2C14E;color:#2A1606;font-weight:800;letter-spacing:.04em;font-size:.62rem;line-height:1.3;box-shadow:0 0 8px rgba(242,193,78,.55);animation:ntaPulse 1.6s ease-in-out infinite}
+@keyframes ntaPulse{50%{box-shadow:0 0 2px rgba(242,193,78,.2)}}
+.pl-pfx{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin:6px auto 2px;max-width:900px}
+.pfx{position:relative;overflow:hidden;display:inline-flex;align-items:center;gap:4px;padding:5px 14px 5px 34px;border-radius:999px;font-size:.82rem;color:#f3ecf7;border:1px solid rgba(220,220,235,.35);background:linear-gradient(90deg,rgba(150,150,170,.05),rgba(185,185,205,.28) 35%,rgba(120,120,140,.12) 75%,rgba(90,90,110,0));text-shadow:0 1px 2px #000}
+.pfx.op{border-color:rgba(255,138,112,.45)}
+.pfx i{position:absolute;left:6px;top:50%;width:22px;height:2px;margin-top:-1px;background:linear-gradient(90deg,rgba(255,255,255,0),#e9e3d4);border-radius:2px}
+.pfx i::after{content:"";position:absolute;right:-4px;top:-3px;border:4px solid transparent;border-left:6px solid #e9e3d4}
+.pfx::before{content:"";position:absolute;inset:-40% -10%;background:radial-gradient(closest-side,rgba(230,230,240,.22),rgba(230,230,240,0)) 0 50%/38% 100% repeat-x;animation:pfxSmoke 5s linear infinite;pointer-events:none}
+@keyframes pfxSmoke{to{background-position:140% 50%}}
+.pfx .lgc{text-decoration:underline dotted;cursor:help}
+@media (prefers-reduced-motion:reduce){.pfx::before,.ph-top .nta{animation:none}}
 /* Nov 24: Best-of-3 sideboarding and replays */
 .pl-match{font-size:.95rem}.pl-chbo{margin:0}
 #pl-sb{z-index:2050}.pl-sbox{max-width:min(860px,96vw)!important}
@@ -1176,22 +1188,23 @@ function gameFx(s){if(U.fxFor!==U.gameKey){U.fxFor=U.gameKey;U.fxSeen=(s.fx&&s.f
   const tk=turnKey(s);if(tk!==U.lastTurn){U.lastTurn=tk;SND.play("chime",lines.length?0.5:0)}}
 /* Update 30: opponent action pop-ups. Each opponent "starter" line (plays, activates, attacks, summons, equips, Town) opens a pop-up;
    the lines after it, up to the next starter, give its target(s) and a one-line result. Your own actions never pop up. */
-const POP_START=/^(?:⚔ )?(.+?) (plays|activates|attacks|uses its ability|summons|conjures|creates|equips|visits the Shop|stays at the Inn|pays the Church|upgrades) ?(.*?)(?: \(|\.| for |: |$)/;
+const POP_START=/^(?:⚔ )?(.+?) (plays|activates|attacks|uses its ability|uses|summons|conjures|creates|equips|visits the Shop|stays at the Inn|pays the Church|upgrades) ?(.*?)(?: \(|\.| for |: |$)/;
 /* Exhume (Nov 13, 2026): an Exhume card of yours moved from your library to your discard pile pops up, since you can play it from there this turn */
 const isExhume=d=>!!d&&/(^|\n)Exhume\./.test(d.rules||"");
 function exhumeOk(s,pid,c){const pl=s.p[pid];return !!c&&((pl.t.milled||[]).includes(c.uid)&&isExhume(E.DB[c.id])||(pl.t.exhGrant||[]).includes(c.uid))&&pl.disc.some(x=>x.uid===c.uid)}
 function exhumePops(s){if(!window.CQPop||U.me==null||!s)return;const key=U.gameKey||"g";if(exhumePops.key!==key){exhumePops.key=key;exhumePops.seen=new Set()}
   const pl=s.p[U.me];(pl.t.milled||[]).forEach(u=>{if(exhumePops.seen.has(u))return;exhumePops.seen.add(u);const c=pl.disc.find(x=>x.uid===u);if(!c||!isExhume(E.DB[c.id]))return;
     CQPop.push({who:"You · Exhume",cardId:c.id,verb:"",name:E.DB[c.id].name,dest:"your discard pile",sub:"Exhume: you can play it from your discard pile this turn, paying its costs. Open your discard pile and tap it, or use its Play button.",actorU:null,targetU:[]})})}
-function trigOwner(s,name){for(let p=0;p<s.p.length;p++){const pl=s.p[p];if((pl.inv||[]).some(o=>o.name===name)||(pl.bf||[]).some(o=>o.name===name)||pl.heroes.some(h=>Object.values(h.eq||{}).some(e=>e&&e.name===name)||(h.ench||[]).some(e=>e.name===name)))return p}return null}
+function trigOwner(s,name){for(let p=0;p<s.p.length;p++){const pl=s.p[p];if(pl.heroes.some(h=>h.name===name&&!h.dead)||(pl.inv||[]).some(o=>o.name===name)||(pl.bf||[]).some(o=>o.name===name)||pl.heroes.some(h=>Object.values(h.eq||{}).some(e=>e&&e.name===name)||(h.ench||[]).some(e=>e.name===name)))return p}return null}
 function trigPops(s,lines,objs,uidOf){const heroish=new Set(objs.map(o=>o.name));const seen=new Set();
   lines.forEach(l=>{const m0=String(l.m);let src=null,what="",dest="",tg=[];
     const d=/^(.+?) deals (\d+) (?:([A-Z][a-z]+) )?damage to (.+?)(?: \(|\.|$)/.exec(m0);
     if(d&&!heroish.has(d[1])&&byName(d[1])){src=d[1];what=`deals ${d[2]}${d[3]?" "+d[3]:""} damage`;dest=d[4];const u=uidOf(d[4]);if(u)tg.push(u)}
-    else{const c=/^([^:]{3,40}): (.+)$/.exec(m0);if(c&&!/^(Echo|Opening Act|Engine error|Initiative roll)/.test(c[1])&&byName(c[1])&&!heroish.has(c[1])){src=c[1];what=c[2].replace(/\.$/,"")}}
-    if(!src)return;const own=trigOwner(s,src);const owner=own!=null?own:l.p;if(owner==null||owner===U.me||owner<0)return;
+    else{const c=/^([^:]{3,40}): (.+)$/.exec(m0);if(c&&!/^(Echo|Opening Act|Engine error|Initiative roll)/.test(c[1])&&byName(c[1])){src=c[1];what=c[2].replace(/\.$/,"")}}
+    /* Nov 29: triggers on your own side pop up too (they happen on their own), but only from things in play (Heroes, gear, items, summons) */
+    if(!src)return;const own=trigOwner(s,src);const owner=own!=null?own:l.p;if(owner==null||owner<0||(owner===U.me&&own==null))return;
     const key=src+"|"+what+"|"+dest;if(seen.has(key))return;seen.add(key);const card=byName(src);
-    CQPop.push({who:((s.p[owner]||{}).name||"Opponent")+" · Triggered ability",cardId:card?card.id:null,verb:"",name:src,dest:"",sub:what+(dest?` → ${dest}`:""),actorU:null,targetU:tg})})}
+    CQPop.push({who:(owner===U.me?"You":(s.p[owner]||{}).name||"Opponent")+" · Triggered ability",cardId:card?card.id:null,verb:"",name:src,dest:"",sub:what+(dest?` → ${dest}`:""),actorU:null,targetU:tg})})}
 function opPops(s,lines){if(!window.CQPop||U.me==null)return;
   /* Nov 12, 2026: the Song Opening Act puts into a hand pops up for both players */
   lines.forEach(l=>{const m=/^Opening Act: (.+) puts (.+) into their hand\.$/.exec(String(l.m));if(!m)return;const c=byName(m[2]);
@@ -1213,8 +1226,11 @@ function opPops(s,lines){if(!window.CQPop||U.me==null)return;
     const tn=tgts.map(u=>objs.find(o=>o.uid===u)).filter(Boolean).map(o=>o.name);
     const summoned=g.after.some(a=>/ (summons|conjures|creates) /.test(a.m));
     const dest=tn.length?tn.join(", "):self&&uidOf(actor)&&verb!=="attacks"?actor:verb==="summons"||verb==="conjures"||summoned?"Battlefield":verb==="equips"?rest.split(" to ")[1]||"":card&&/Item/.test(card.type||"")?"Inventory":card&&/Equipment/.test(card.type||"")?actor:card?"Discard":"";
-    const label={"uses its ability":"uses its ability",plays:"plays",activates:"activates",attacks:"attacks",summons:"summons",conjures:"conjures",creates:"creates",equips:"equips",upgrades:"upgrades"}[verb];
+    const label={"uses its ability":"uses its ability",uses:"uses",plays:"plays",activates:"activates",attacks:"attacks",summons:"summons",conjures:"conjures",creates:"creates",equips:"equips",upgrades:"upgrades"}[verb];
     const att=verb==="attacks"?byName(actor):null;
+    /* Nov 29: a Hero ability shows the Hero's card; an item used by a Hero shows the item */
+    const abil=verb==="uses its ability"?byName(actor):null;const abLbl=abil?(/uses its ability: (.+?)\.?$/.exec(String(g.l.m))||[])[1]||"":"";
+    if(abil){CQPop.push({who:(s.p[g.l.p]?(g.l.p===U.me?"You":s.p[g.l.p].name):"Opponent")+" · Hero ability",cardId:abil.id,verb:"",name:actor+" uses its ability",dest:"",sub:abLbl||(g.after.length?g.after[0].m:""),actorU:uidOf(actor),targetU:tgts.filter(u=>u!==uidOf(actor))});return}
     CQPop.push({who:(g.m.echo?"Echo · ":"")+(s.p[g.l.p]?(g.l.p===U.me?"You":s.p[g.l.p].name):"Opponent")+(uidOf(actor)&&!att?" · "+actor:""),cardId:att?att.id:card?card.id:null,verb:att?"":g.m.echo?"replays":label||"",name:att?actor+" attacks":label?rest:g.l.m.replace(/\.$/,""),
       dest:g.m.echo?"":verb==="attacks"?rest:dest,sub:g.after.length?g.after[0].m.replace(/\s*\(\d+\/\d+ HP\)/,""):"",actorU:uidOf(actor),
       /* an Echo replay happens on its own at Dawn and pays no costs, so it draws no arrow (the Heroes named in its lines were exhausted when it was first played) */
@@ -1435,7 +1451,9 @@ function zoneHTML(s,pid,opts){const pl=s.p[pid];const mine=pid===U.me;arrSync(s)
   const actor=s.phase==="battle"&&s.prio===pid&&!s.pend.length?E.actorFor(s,pid):null;
   const cands=U.tgt?new Set(U.tgt.slots[U.tgt.i].cands):new Set();
   const slots=E.slots(s,pid);
-  const heroes=pl.heroes.map((h,i)=>heroHTML(s,h,i,actor,cands,mine?opts:[])).join("");
+  /* Nov 29: "Next To Act" tag on the Hero that acts next for this party (the acting Hero already says "acting") */
+  const nxt=s.phase==="battle"&&!s.over&&!actor?E.actorFor(s,pid):null;
+  const heroes=pl.heroes.map((h,i)=>heroHTML(s,h,i,actor,cands,mine?opts:[],nxt)).join("");
   const bf=pl.bf.map(o=>o.kind==="summon"?summonHTML(s,o,cands):(a=>`<span class="pp${cands.has(o.uid)?" cand":""}${a.c}"${a.st?` style="${a.st}"`:""} data-pa="obj" data-u="${o.uid}">${esc(o.name)}</span>`)(arrA(o.uid))).join("")||'<span class="pl-note">No summons or Pillars</span>';
   const inv=[];for(let i=0;i<slots;i++){const o=pl.inv[i];if(!o){inv.push('<span class="pi">Empty slot</span>');continue}
     const c=o.kind==="equip"?(o.cls||"Generic"):o.kind==="doll"?"Generic":((E.DB[o.id]||{}).cls||"Generic");
@@ -1475,11 +1493,14 @@ function turnCounts(s,pid){const pl=s.p[pid];const t=pl.t||{};const mine=pid===U
   if(show(names.has("Timely Heals"),t.took||0))out.push(`<span class="res" title="Damage your party has taken this turn">Party damage <b>${t.took||0}</b>${names.has("Timely Heals")?"/10":""}</span>`);
   if(pl.fl&&pl.fl.petalDisc)out.push('<span class="res" title="Petal Shrine">Next Combo card <b>−1</b></span>');
   return out}
+/* Nov 29: Arrow of Persuasion also tags the unit that must be attacked */
+function mustBeAtk(s,o){if(!E.forcedTarget||!o||o.dead)return[];const out=[];s.p.forEach(pl=>{pl.heroes.concat(pl.bf||[]).forEach(a=>{if(a!==o&&E.forcedTarget(s,a)===o.uid)out.push(a.name)})});return out}
 function heroCounts(s,h){if(h.dead)return[];const out=[];const r=s.round;const pl=s.p[h.owner];
   const combos=h.fl&&h.fl.combosRound===r?h.fl.combos||0:0;
   if(h.name==="Grandmaster Reece"){if(h.lvl>=3){const m=combos%3;out.push(`<span class="tg cnt" title="Every third Combo card he plays this turn: +2 STR">Combo ${m}/3${combos>=3?` · ${combos} total`:""}</span>`)}else out.push(`<span class="tg cnt" title="His third Combo card this turn: +2 STR">Combo ${Math.min(combos,3)}/3${combos>=3?" ✓":""}</span>`)}
   if(h.fl&&h.fl.stepped===r)out.push('<span class="tg cnt" title="Abiding: acts after the Closer this round">Abiding</span>');
   if(h.fat)out.push('<span class="tg cnt must" title="Fatigue counter: this Hero doesn\'t ready at the next Dawn">Fatigued</span>');
+  {const mb=mustBeAtk(s,h);if(mb.length)out.push(`<span class="tg cnt must" title="Arrow of Persuasion: ${esc(mb.join(", "))} must attack this unit">Must be attacked</span>`)}
   {const fz=E.forcedTarget&&E.forcedTarget(s,h);if(fz)out.push(`<span class="tg cnt must" title="Arrow of Persuasion: its next action must be an attack on ${esc(nameOf(fz))}">Must attack ${esc(nameOf(fz))}</span>`)}
   if(E.hasBanding(s,h))out.push('<span class="tg cnt band" title="Can join a Band attack: add its STR, then it is exhausted">Banding</span>');
   if(E.usesDef(s,h))out.push('<span class="tg cnt" title="Deals damage equal to its DEF instead of its STR this turn">DEF damage</span>');
@@ -1513,7 +1534,7 @@ function invCounts(s,o,pid){const out=[];if(o.fd||!o.name)return out;const pl=s.
   if(o.name==="Trophy Rack"&&o.ctr&&o.ctr.trophy)out.push(`${o.ctr.trophy} Trophy`);
   return out.map(x=>` <span>${esc(x)}</span>`).join("")}
 function statB(v,base){return`<b class="${v>base?"up":v<base?"dn":""}">${v}</b>`}
-function heroHTML(s,h,i,actor,cands,opts){const st=E.heroStats(s,h);const d=E.DB[h.id];const tags=[];
+function heroHTML(s,h,i,actor,cands,opts,nxt){const st=E.heroStats(s,h);const d=E.DB[h.id];const tags=[];
   if(h.dead)tags.push(`<span class="tg bad">${h.surr?"Surrendered":"Dead"}</span>`);
   if(h.ex&&!h.dead)tags.push('<span class="tg">Exhausted</span>');
   {const w=Object.values(h.eq||{}).find(e=>e&&e.name==="Warded Cloak");if(w&&!h.dead)tags.push(`<span class="tg good" title="Warded Cloak: damage to a Hero in your party is prevented and a protection counter is removed instead">Warded ${w.prot||0}</span>`)}
@@ -1537,7 +1558,7 @@ function heroHTML(s,h,i,actor,cands,opts){const st=E.heroStats(s,h);const d=E.DB
   const cls=`ph${h.ex&&!h.dead?" ex":""}${h.dead?" dead":""}${h.surr?" surr":""}${isActor?" actor":""}${cands.has(h.uid)?" cand":""}${U.man&&U.manT===h.uid?" mansel":""}`;
   const hb=isActor&&s.phase==="battle"&&s.prio===U.me&&h.owner===U.me&&!s.pend.length&&!s.over&&!U.tgt&&(opts||[]).length?heroActs(s,opts,h):[];
   const hacts=hb.length?`<div class="pl-acts ph-acts" aria-label="${esc(h.name)}'s actions">${hb.join("")}</div>`:"";
-  const top=`<span class="ph-top"><span>${h.hc?"Last · Hero Construct":(s.trials?["Lead","Closer"]:E.POS)[i]||""}${isActor?' <span class="mark">· acting</span>':""}</span><span>Lv ${h.lvl}</span></span>`;
+  const top=`<span class="ph-top"><span>${h.hc?"Last · Hero Construct":(s.trials?["Lead","Closer"]:E.POS)[i]||""}${isActor?' <span class="mark">· acting</span>':""}${nxt&&nxt.uid===h.uid&&!h.dead?' <span class="nta">Next To Act</span>':""}</span><span>Lv ${h.lvl}</span></span>`;
   const extra=`${tags.length?`<span class="tags">${tags.join("")}</span>`:""}${gear?`<span class="tags">${gear}</span>`:""}`;
   if(heroArt(d))return`<div role="button" tabindex="0" class="${cls} hasart hk" style="--cc:${cc(h.cls)};--ci:${ci(h.cls)}" data-pa="obj" data-u="${h.uid}" aria-label="${esc(d.name)}, ${esc(h.cls)} Hero${h.dead?", dead":""}">
     ${top}${heroCardHTML(s,h,d,st,extra,soul,"",h.dead?soulBackHTML(h,h.owner===U.me?(opts||[]).filter(o=>o.type==="soul"&&o.hero===h.uid):[],h.owner!==U.me):"" /* Nov 19: opponents' dead heroes show the starfield back too (buttons stay unlit) */)}
@@ -1613,8 +1634,34 @@ function auraBarHTML(s,pl){const max=pl.heroes.reduce((n,h)=>n+(h.dead?0:E.heroS
 function summonHTML(s,o,cands){const tags=[];E.STATUS.forEach(k=>{if(o.st[k])tags.push(E.STATUS_NAME[k])});(o.ench||[]).forEach(e=>tags.push(e.name)); /* Update 51: enchanted summons (Mark of Doom) */const ar=arrA(o.uid);
   const hpN=E.hp(s,o),hpM=Math.max(1,E.maxHp(s,o)),hpP=Math.max(0,Math.min(100,hpN/hpM*100));
   const hpBar=`<span class="ps-hp" role="img" aria-label="${hpN} of ${hpM} Health Points" title="${hpN}/${hpM} HP"><i style="width:${hpP.toFixed(1)}%;background:${hpP>60?"#3fae4f":hpP>30?"#e0b13a":"#d4402c"}"></i></span>`;
-  return`<button class="ps${o.ex?" ex":""}${cands.has(o.uid)?" cand":""}${U.man&&U.manT===o.uid?" mansel":""}${ar.c}" style="${ar.st}--cc:${cc((E.TOK[o.name]||{}).cls||"Druid")}" data-pa="obj" data-u="${o.uid}"><b>${esc(o.name)}</b><span>${E.str(s,o)} STR · ${E.hp(s,o)}/${E.maxHp(s,o)} HP${E.defn(s,o)?` · ${E.defn(s,o)} DEF`:""}</span>${o.ex?"<span>Exhausted</span>":""}${o.imp?"<span title=\"Can't be dealt damage or destroyed; dies at 0 Health Points\">Impervious</span>":""}${o.stealth?"<span>Stealth</span>":""}${E.hasBanding(s,o)?"<span class=\"band\">Banding</span>":""}${E.forcedTarget&&E.forcedTarget(s,o)?`<span class="must" style="color:#C0392B;font-weight:700">Must attack ${esc(nameOf(E.forcedTarget(s,o)))}</span>`:""}${tags.length?`<span style="color:var(--warn)">${tags.join(", ")}</span>`:""}${hpBar}</button>`}
+  return`<button class="ps${o.ex?" ex":""}${cands.has(o.uid)?" cand":""}${U.man&&U.manT===o.uid?" mansel":""}${ar.c}" style="${ar.st}--cc:${cc((E.TOK[o.name]||{}).cls||"Druid")}" data-pa="obj" data-u="${o.uid}"><b>${esc(o.name)}</b><span>${E.str(s,o)} STR · ${E.hp(s,o)}/${E.maxHp(s,o)} HP${E.defn(s,o)?` · ${E.defn(s,o)} DEF`:""}</span>${o.ex?"<span>Exhausted</span>":""}${o.imp?"<span title=\"Can't be dealt damage or destroyed; dies at 0 Health Points\">Impervious</span>":""}${o.stealth?"<span>Stealth</span>":""}${E.hasBanding(s,o)?"<span class=\"band\">Banding</span>":""}${mustBeAtk(s,o).length?`<span class="must" style="color:#C0392B;font-weight:700" title="Arrow of Persuasion: ${esc(mustBeAtk(s,o).join(", "))} must attack this unit">Must be attacked</span>`:""}${E.forcedTarget&&E.forcedTarget(s,o)?`<span class="must" style="color:#C0392B;font-weight:700">Must attack ${esc(nameOf(E.forcedTarget(s,o)))}</span>`:""}${tags.length?`<span style="color:var(--warn)">${tags.join(", ")}</span>`:""}${hpBar}</button>`}
 function phaseLabel(s){return({mull:"Mulligan",dawn:"Dawn",battle:"Battle",dusk:"Dusk",town:"Town"})[s.phase]||s.phase}
+/* Nov 29: party-wide effects (not on one Hero), e.g. Smoke Trail Arrow's shield, shown in the middle of the board */
+function partyFx(s,pl){const f=pl.fl||{},r=s.round,out=[];const add=(src,txt)=>out.push({src,txt});
+  if(f.preventNext)add("Smoke Trail Arrow","Prevents all damage from the next source that targets a Hero in this party");
+  if(f.arrowDisc)add("Deeg's Choice",`Next Arrow costs ${f.arrowDisc} less Aura`);
+  if(f.handArrow===r)add("Deeg's Choice","A Ranger may activate an Arrow from hand this turn");
+  if(f.arrowNext)add("Bullseye","Next Arrow is boosted");
+  if(f.multi)add("Multi Bow",`Next Arrow +${f.multi} damage`);
+  if(f.emb&&f.emb.round===r)add("Embolden","Next Strength gain this turn is doubled");
+  if(f.freeTown)add("Skeleton Key","Next Town action costs no Gold");
+  if(f.mageNext)add("Arcane Scholar","Next Mage card costs 2 less");
+  if(f.mageAll)add("Arcane Scholar","Mage cards cost 1 less this turn");
+  if(f.songDisc)add("Solo Act","Songs cost 2 less this turn");
+  if(f.petalDisc)add("Petal Shrine","Next Combo card costs 1 less");
+  if(f.splitKick)add("Split Kick","Next Combo card may target two Heroes");
+  if(f.trapNext)add("","Next Trap costs less");
+  if(f.trapAll)add("","Traps cost less this turn");
+  if(f.noConsum===r)add("Hexcaster","Can't use Consumable items this turn");
+  if(f.promoRound===r)add("Noble Promotion","Gains initiative at Dusk");
+  if(f.summonBandRound===r)add("Unity of the Herd","Friendly summons have Banding this turn");
+  if(f.tipFromRound===r)add("Undeniable Performance","Tips this turn come from the opposing party's Gold");
+  if(f.auraPenalty)add("",`−${f.auraPenalty} Aura at the next Dawn`);
+  return out}
+function partyFxHTML(s){if(s.over||s.phase==="mull")return"";const chips=[];
+  s.p.forEach((pl,pid)=>partyFx(s,pl).forEach(x=>{const c=x.src&&byName(x.src);
+    chips.push(`<span class="pfx${pid===U.me?" me":" op"}"><i aria-hidden="true"></i><b>${pid===U.me?"You":esc(pl.name)}</b>${x.src?` · ${c?`<span class="lgc" data-hc="${esc(c.id)}">${esc(x.src)}</span>`:esc(x.src)}`:""}: ${esc(x.txt)}</span>`)}));
+  return chips.length?`<div class="pl-pfx" aria-label="Party-wide effects">${chips.join("")}</div>`:""}
 function midHTML(s,opts){const me=U.me;const pr=s.pend[0];let prompt="",acts="",wait=false,fixBtn="";
   const mineTurn=opts.length>0;
   if(s.over){prompt=(s.winner===me?"🏆 You win!":s.winner<0?"The game is a draw.":`${esc(s.p[s.winner].name)} wins.`)+(s.conceded!=null?(s.conceded===me?" You conceded.":` ${esc(s.p[s.conceded].name)} conceded.`):"")+(s.deckedOut!=null?(s.deckedOut===me?" You had to draw from an empty library.":` ${esc(s.p[s.deckedOut].name)} had to draw from an empty library.`):"");acts=`<button class="btn primary" data-pa="leave">Return to Lobby</button>${U.vsAI?'<button class="btn go" data-pa="rematch">Rematch</button>':""}<button class="btn" data-pa="over-show">Game summary</button><button class="btn" data-pa="export-log" title="Download the full game log as a text file">Export log</button>`}
@@ -1650,7 +1697,7 @@ function midHTML(s,opts){const me=U.me;const pr=s.pend[0];let prompt="",acts="",
   const posm=`<span class="posm" title="Position marker">${posL.map(([i,p])=>`<span class="${s.phase==="battle"&&s.pos===i?"on":""}${i===3?" last":""}" ${i===3?'title="An Abiding Hero acts here, after the Closer"':""}>${p}</span>`).join("")}</span>`;
   const man=pr&&pr.pid===me&&pr.type==="manual"&&!s.over?manualHTML(s,pr):"";
   return`<section class="pl-mid${wait?" wait":""}${oppActing?" opp":""}"><div class="pl-phase"><span class="ph-n">Round ${s.round||"–"} · ${phaseLabel(s)}</span>${posm}${U.net?`<span class="pl-note">Room ${esc(U.net.code)} · ${U.net.peers?"opponent online":"opponent offline"}</span>`:""}</div>
-    <div class="pl-prompt">${prompt}</div>${oppInfo}${ban}${(()=>{const tc=s.over||s.phase==="mull"?[]:turnCounts(s,me);return tc.length?`<div class="pl-counts"><span class="pl-note">This turn:</span>${tc.join("")}</div>`:""})()}${(U.dockFix=s.over?"":fixBtn,"")}${(acts||!s.over)&&!ban?`<div class="pl-acts">${acts}</div>`:""}${ban?"":man}</section>`}
+    <div class="pl-prompt">${prompt}</div>${partyFxHTML(s)}${oppInfo}${ban}${(()=>{const tc=s.over||s.phase==="mull"?[]:turnCounts(s,me);return tc.length?`<div class="pl-counts"><span class="pl-note">This turn:</span>${tc.join("")}</div>`:""})()}${(U.dockFix=s.over?"":fixBtn,"")}${(acts||!s.over)&&!ban?`<div class="pl-acts">${acts}</div>`:""}${ban?"":man}</section>`}
 /* Nov 16: Menu and Full screen buttons for the game log tray (computers; tablets use the Controls tray) */
 /* Nov 20: sound and music toggles live in the bottom-right button tray */
 function sndBtnsHTML(){return`<button type="button" class="btn sm pl-snd" data-pa="snd" data-volpop="sfx" aria-label="Sound effects on or off (point at it for volume)" aria-pressed="${SND.on()}">${SND.on()?"🔊 Effects on":"🔇 Effects off"}</button><button type="button" class="btn sm pl-snd" data-pa="mus" data-volpop="music" aria-label="Music on or off (point at it for volume)" aria-pressed="${MUS.on()}">${MUS.on()?"🎵 Music on":"🎵 Music off"}</button>`}

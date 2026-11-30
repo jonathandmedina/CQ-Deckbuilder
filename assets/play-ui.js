@@ -21,7 +21,10 @@ const CSS=`
 .pl-over-box h2{margin:0 0 4px;font-size:1.6rem}
 .pl-over-why{margin:0 0 8px;color:var(--muted,#666)}
 .pl-over-box .pl-stats{margin-top:10px}
-.pl-over-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;justify-content:flex-end}.pl-over-acts:has(.pl-next)>[data-pa=leave]{margin-right:auto}.pl-over-acts>.pl-next{margin-left:auto}
+.pl-over-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:16px;justify-content:flex-end}
+/* Nov 29: Next game (sideboard) / Rematch is green on the far left; Return to Lobby on the far right */
+.pl-over-acts>.pl-next{order:-1;margin-right:auto;background:linear-gradient(#3fa34d,#24702f)!important;border-color:#6fd37d!important;color:#fff!important}.pl-over-acts>.pl-next:not(:disabled):hover{filter:brightness(1.1)}
+.pl-over-acts:has(.pl-next)>[data-pa=leave]{order:99}
 /* Nov 24: Best-of-3 sideboarding and replays */
 .pl-match{font-size:.95rem}.pl-chbo{margin:0}
 #pl-sb{z-index:2050}.pl-sbox{max-width:min(860px,96vw)!important}

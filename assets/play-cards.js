@@ -593,7 +593,7 @@ hid("Miscalculation","card",(s,pid,tr)=>(tr.targets||[]).some(u=>s.p[pid].inv.so
 hid("Pillage the Dead","dying",(s,pid,tr)=>{const f=E.find(s,tr.hero);return f&&f.pid!==pid&&E.eqList(f.o).length>0},c=>{c.s.pillage={pid:c.pid};log(c,"Pillage the Dead: you'll take that Hero's equipment.")});
 def("Shadow Strike",{t:[rogueEx,t("enemy","attack target")],can:(s,pid)=>s.p[pid].heroes.some(h=>!h.dead&&h.ex&&E.heroIs(h,"Rogue")),run(c){const r=c.t[0],tg=c.t[1];if(r&&tg)attack(c,r,tg,{ignoreDef:true,noExhaust:true})}});
 /* Hero abilities */
-hab("Dr. Vonugutt",[{label:"Add another counter of a type on a Hero or an enemy",t:[t("any","a Hero or an enemy",(s,o,ctx)=>(o.kind==="hero"&&!o.boss)||!ctx.actor||!E.sameTeam(s,E.ctrl(s,o),E.ctrl(s,ctx.actor)))],run:c=>{const h=c.t[0];if(!h)return;const o=[];E.STATUS.forEach(k=>{if(h.st[k]>0)o.push({label:E.STATUS_NAME[k],v:k})});
+hab("Dr. Vonugutt",[{label:"Add another counter of a type on a Hero or an enemy",cost:1 /* Update 61 */,t:[t("any","a Hero or an enemy",(s,o,ctx)=>(o.kind==="hero"&&!o.boss)||!ctx.actor||!E.sameTeam(s,E.ctrl(s,o),E.ctrl(s,ctx.actor)))],run:c=>{const h=c.t[0];if(!h)return;const o=[];E.STATUS.forEach(k=>{if(h.st[k]>0)o.push({label:E.STATUS_NAME[k],v:k})});
     if(h.kind==="hero"&&!h.boss){if(h.plus>0)o.push({label:"Meditation",v:"plus"});if(h.fat)o.push({label:"Fatigue",v:"fat"});if(h.lvl>0&&h.lvl<6)o.push({label:"Level",v:"lvl"})}
     if(!o.length){log(c,`${h.name} has no counters.`);return}E.ask(c.s,c.pid,`Dr. Vonugutt: add another counter to ${h.name}`,o,"vonu",{h:h.uid,name:"Dr. Vonugutt"})}},
   {label:"Double the status counters on an enemy",lvl:6,t:[t("enemy","target enemy")],run:c=>{const h=c.t[0];if(!h)return;E.STATUS.forEach(k=>{if(h.st[k]>0)E.addStatus(c.s,h,k,h.st[k])})}}]);

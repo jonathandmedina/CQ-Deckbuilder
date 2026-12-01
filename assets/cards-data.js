@@ -364,7 +364,7 @@ const RAW_HEROES=[
 ["Dawn Priest", "Cleric", "1", "0", "1", "16", "Whenever this hero attacks, heal any target for 1 Health Point.", 2],
 ["Divine Knight", "Paladin", "0", "2", "1", "15", "1{A}, Exhaust: Target ally gets +2 Defense until end of turn.\n{L3} 3{A}, Exhaust: Target ally gets +5 Defense until end of turn.", 3],
 ["Diviner Mage", "Mage", "0", "1", "2", "15", "Whenever you play a spell, scry 1.", 2],
-["Dr. Vonugutt", "Mage", "0", "0", "2", "15", "Exhaust: Choose a counter on a hero or an enemy and add another counter of that type.\n{L6} Exhaust: For each status counter on target enemy, add another counter of that type.", 4],
+["Dr. Vonugutt", "Mage", "0", "0", "2", "15", "1{A}, Exhaust: Choose a counter on a hero or an enemy and add another counter of that type.\n{L6} Exhaust: For each status counter on target enemy, add another counter of that type.", 5],
 ["Dum Dum", "Barbarian", "4", "0", "0", "12", "This hero can't play cards or be the target of tactics you control.", 3],
 ["Songweaver", "Bard", "1", "1", "1", "15", "2{A}, Exhaust: Play a Bard tactic or song from your hand, paying its Aura cost. Duplicate it.", 6],
 ["Ember Mage", "Mage", "0", "0", "2", "15", "{L3} Spells this hero plays get +1 Spell Damage.", 3],

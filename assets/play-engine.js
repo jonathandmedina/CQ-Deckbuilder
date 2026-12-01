@@ -1068,6 +1068,12 @@ function levelUp(s,h,stat,announce){if(h.lvl>=6)return;if(arrested(h)){log(s,`${
   if(h.lvl%2===0){const k=stat||"str";h.bon[k]++;log(s,`${h.name} gains +1 ${k.toUpperCase()}.`,h.owner)}
   if(h.ench.some(e=>e.name==="Memory Loss")){const pl=P(s,h.owner);if(pl.hand.length){const x=pl.hand.splice(ri(s,pl.hand.length),1)[0];pl.disc.push(x);log(s,`Memory Loss: ${pl.name} discards ${DB[x.id].name}.`)}}}
 E.levelUp=levelUp;
+/* Update 65 (Dec 1): a level gained from an effect (On the Job Training, Gauntlets of Growth) works like the Level action: draw a card, and on an even level you choose STR, DEF or Aura */
+function effectLevel(s,h,src){if(!h||h.dead||h.lvl>=6)return;if(arrested(h)){log(s,`${h.name} can't level up (Arrested Development).`,h.owner);return}
+  if((h.lvl+1)%2===0){ask(s,h.owner,`${src}: ${h.name} reaches Level ${h.lvl+1}. Choose a stat to raise by 1`,[{label:"+1 Strength",v:"str"},{label:"+1 Defense",v:"def"},{label:"+1 Aura",v:"aura"}],"lvlStat",{h:h.uid});return}
+  levelUp(s,h,null);draw(s,h.owner,1)}
+E.effectLevel=effectLevel;
+ASK.lvlStat=(s,pid,pr,v)=>{const h=heroByUid(s,pr.data.h);if(!h||h.dead)return;levelUp(s,h,["str","def","aura"].includes(v)?v:"str");draw(s,h.owner,1)};
 
 /* ---------- Set 2: Artificer (Craft, Stall, protection counters, Constructs) ----------
    Craft (Set Two Rules Supplement): play a Recipe only if you control its ingredients (inventory or equipped, Nov 15). Pay its Aura cost, sacrifice the ingredients, then flip it.
@@ -1446,13 +1452,13 @@ function resolveAttack(s,pid,cont,mods){const f=find(s,cont.att);let tgt=resolve
 function postAttack(s,pid,cont,dealt){const f=find(s,cont.att);const o=cont.o||{};const att=f&&f.o;const tgt=resolveTarget(s,cont.tgt);
   if(!att)return;
   if(o.after==="readyIfKill"&&tgt&&tgt.dead){att.ex=false;log(s,`${att.name} readies.`,pid)}
-  if(o.after==="levelIfDmg"&&dealt>0&&att.kind==="hero"){levelUp(s,att,"str")}
+  if(o.after==="levelIfDmg"&&dealt>0&&att.kind==="hero"){effectLevel(s,att,"On the Job Training")}
   if(o.after==="exhaustTarget"&&tgt&&!tgt.dead)E.exhaust(s,pid,tgt);
   if(att.kind==="hero"){
     if(att.fl.runBackRound===s.round&&!att.fl.runBackUsed){att.fl.runBackUsed=true;att.ex=false;log(s,`Run It Back: ${att.name} readies.`,pid)}
     if(att.fl.twiceRound===s.round&&!att.fl.twiceUsed){att.fl.twiceUsed=true;att.ex=false;log(s,`${att.name} may attack again.`,pid)}
     if(att.fl.loseCtrlRound===s.round){}
-    if(dealt>0&&att.kind==="hero"&&hasEqN(att,"Gauntlets of Growth")&&att.fl.leveled!==s.round&&att.fl.noLevel!==s.round&&att.lvl<6&&!arrested(att)){att.fl.leveled=s.round;log(s,`Gauntlets of Growth: ${att.name} gains a level.`,pid);levelUp(s,att,"str")}}
+    if(dealt>0&&att.kind==="hero"&&hasEqN(att,"Gauntlets of Growth")&&att.fl.leveled!==s.round&&att.fl.noLevel!==s.round&&att.lvl<6&&!arrested(att)){att.fl.leveled=s.round;log(s,`Gauntlets of Growth: ${att.name} gains a level.`,pid);effectLevel(s,att,"Gauntlets of Growth")}}
   checkDeaths(s)}
 
 /* ---------- scry / choose prompts ---------- */

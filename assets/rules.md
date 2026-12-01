@@ -1,7 +1,7 @@
 # Riverstead
 *Official Rules*
 
-*Version: December 1, 2026 (update 64: Amulet equipment subtype)*
+*Version: December 1, 2026 (update 65: levels from effects draw a card and choose a stat)*
 
 ## 1. Welcome to Riverstead
 
@@ -325,6 +325,8 @@ Arrows are Ranger items in your inventory. Activating one is an action: pay its 
 4. Draw a card.
 
 Each Hero can level up once per round, up to Level 6. Every two levels a Hero gains (when it reaches Level 2, Level 4 and Level 6), you may add +1 to one of its stats: STR, DEF or Aura. A Hero that reaches Level 6 has gained 3 stat points. Track the bonuses with counters. STR and DEF bonuses apply immediately. An Aura bonus is added to your pool starting at the next Dawn. Losing a level: if an effect makes a Hero lose a level and that leaves it on an odd level (2→1, 4→3 or 6→5), it also loses the stat point it got for that level (its owner chooses which level bonus to remove).
+
+**Levels from effects.** When a card or ability makes a Hero gain a level (such as On the Job Training or Gauntlets of Growth), it works like the Level action without exhausting the Hero: draw a card, and if the new level is even, choose the stat (STR, DEF or Aura) that gets +1.
 
 ### Abide
 

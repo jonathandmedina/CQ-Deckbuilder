@@ -1437,7 +1437,7 @@ function resolveAttack(s,pid,cont,mods){const f=find(s,cont.att);let tgt=resolve
   if(att.kind==="hero"&&att.name==="Skullcrusher"&&att.attacks===2)str+=3;
   /* Trials loot: Mammoth Tusk, +2 damage to summons (per copy) */
   if(att.kind==="hero"&&tgt.kind==="summon")str+=2*eqList(att).filter(e=>e.name==="Mammoth Tusk").length;
-  let pierce=(o.pierce||0)+(att.kind==="hero"&&att.name==="Precision Fighter"&&strOf(s,att)>=3?1:0)+(P(s,pid).pm.pierce||0)+(att.kind==="hero"&&hasEqN(att,"Mithril Blade")?2:0)+(att.kind==="hero"?eqList(att).filter(e=>isUp(s,e)&&(e.name==="Sword of Riverstead"||e.name==="Long Dagger"||e.name==="Shadow Cloak")).length:0);
+  let pierce=(o.pierce||0)+(att.kind==="hero"&&att.name==="Precision Fighter"&&strOf(s,att)>=3?1:0)+(P(s,pid).pm.pierce||0)+(att.kind==="hero"&&hasEqN(att,"Mithril Blade")?2:0)+(att.kind==="hero"?eqList(att).filter(e=>isUp(s,e)&&(e.name==="Long Dagger"||e.name==="Shadow Cloak" /* Update 66: Sword of Riverstead lost its piercing */)).length:0);
   /* Trials loot: Rockbreaker Maul, Piercing 2 against a target with 3 or more Defense */
   if(att.kind==="hero"&&hasEqN(att,"Rockbreaker Maul")&&defOf(s,tgt)>=3)pierce+=2;
   const ign=o.ignoreDef||(att.kind==="hero"&&att.name==="Savage Raider"&&enraged(s,att))||(att.kind==="hero"&&(hasEqN(att,"The Archfrost")||hasEqN(att,"The Archflame")))||(att.kind==="hero"&&att.name==="Grave Lancer"&&att.lvl>=3); /* Set 3 Grave Lancer {L3}: piercing */ /* Set 2: Piercing (ignores all Defense) */

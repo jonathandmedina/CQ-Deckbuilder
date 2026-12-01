@@ -12,7 +12,7 @@ const RAW_CARDS=[
 [2, "Amnesia Puzzle Box", "2", "", "Item", "", "Generic", "Exile: Shuffle target player's discard pile into their library.", 1],
 [2, "Antidote", "0", "", "Item", "Consumable", "Generic", "2{A}, Exile: Remove up to 3 status counters.", 2],
 [2, "Arcane Study", "2", "", "Spell", "", "Mage", "Draw a card. Scry 2.", 1],
-[2, "Armed", "1", "", "Tactic", "", "Rogue", "Create a Dagger token and equip it to target Rogue.", 1],
+[2, "Armed", "1", "", "Tactic", "", "Rogue", "Equip target equipment from your inventory to target Rogue without paying its Aura cost.", 2],
 [2, "Arrested Development", "3", "", "Enchantment", "Curse", "Warlock", "Enchant target hero. Enchanted hero can't level up.", 2],
 [1, "Arrow of Hope", "0", "Legendary", "Item", "Arrow", "Ranger", "3{A}: Deal 2 damage to target enemy. Draw 2 cards.", 2],
 [2, "Arrow of Persuasion", "0", "", "Item", "Arrow", "Ranger", "1{A}: Deal 3 damage to target enemy. Until end of turn, its next action must be an attack on a target of your choice.", 3],
@@ -30,7 +30,7 @@ const RAW_CARDS=[
 [2, "Bear Trap", "0", "Hidden", "Item", "Trap", "Ranger", "2{A}: When an enemy attacks, deal 3 damage to it.", 3],
 [2, "Beat Down", "2", "", "Tactic", "", "Barbarian", "This hero gets +2 Strength until end of turn, then attacks a random enemy. Exhaust that enemy.", 1],
 [2, "Bewilder", "2", "", "Spell", "", "Warlock", "Target player reveals their hand. You may choose a card from it and discard it.", 1],
-[2, "Blademaster's Choice", "3", "", "Tactic", "", "Rogue", "Create a Dagger token. Choose two for it to also have:\n- An additional +1 Strength.\n- Poisonous 1.\n- \"When this hero deals combat damage, stun the defender.\"", 1],
+[2, "Blademaster's Choice", "3", "", "Tactic", "", "Rogue", "Choose two:\n- Steal 2 gold.\n- Target Rogue gets +2 Strength until end of turn.\n- Target Rogue gains stealth until end of turn.", 2],
 [2, "Block Progress", "1", "", "Tactic", "", "Generic", "Target hero can't level up until end of turn.", 1],
 [2, "Blockade", "3", "", "Tactic", "", "Paladin", "Target hero gets +4 Defense until end of turn.", 2],
 [2, "Blood Aura", "3", "", "Enchantment", "Curse", "Warlock", "Enchant target hero. Whenever enchanted hero spends Aura, it loses 2 Health Points.", 1],
@@ -180,7 +180,6 @@ const RAW_CARDS=[
 [2, "Revitalize", "0", "", "Item", "Consumable", "Generic", "2{A}, Exile: Gain 4 Aura.", 2],
 [2, "Righteous Rage", "3", "", "Tactic", "", "Cleric", "This hero gets +2 Strength and lifelink until end of turn, then attacks the enemy with the highest Health Points.", 1],
 [2, "Rising Dragon", "4", "", "Tactic", "Combo", "Monk", "Deal 2 damage, plus 1 for each combo card you played this turn. Combo.", 1],
-[2, "Ritual of Fang", "2", "", "Tactic", "", "Rogue", "Create a Viper Fang Dagger token.", 1],
 [2, "Ritual of Pain", "2", "", "Spell", "", "Warlock", "Conjure a Pain Pillar. Exhaust this hero.", 1],
 [2, "Ritual of Power", "6", "", "Spell", "", "Mage", "Conjure 3 Spell Damage Pillars. Exhaust this hero.", 1],
 [2, "Rose Quartz", "3", "", "Item", "Material", "Generic", "At dawn, you may exile this and exhaust a hero to heal each friendly hero for 3 Health Points.", 2],
@@ -189,7 +188,7 @@ const RAW_CARDS=[
 [2, "Scrap Metal", "1", "", "Tactic", "", "Barbarian", "This turn, whenever this hero deals damage to an enemy, destroy target equipment that enemy has equipped.", 1],
 [2, "Search for Knowledge", "1", "", "Tactic", "", "Generic", "Draw 2 cards. Discard 2 cards.", 1],
 [2, "Second Chances", "0", "Hidden", "Tactic", "", "Cleric", "4{A}: At dusk, if a friendly non-Cleric hero died this turn, you may revive it with half its maximum Health Points (rounded up).", 2],
-[2, "Second Wind", "3", "", "Tactic", "", "Barbarian", "Heal target enraged Barbarian for 3 Health Points and ready it.", 1],
+[2, "Second Wind", "3", "", "Tactic", "", "Barbarian", "Ready target enraged Barbarian. Its Health Points can't be reduced below 1 until end of turn.", 2],
 [2, "Serrated Arrow", "0", "", "Item", "Arrow", "Ranger", "1{A}: Deal 3 damage to target enemy. Piercing 3.", 3],
 [2, "Deeg-Arrow", "0", "", "Item", "Arrow", "Ranger", "1{A}: Deal 3 damage to target enemy. If this was activated from your hand, it ignores Defense.", 1],
 [2, "Shadow Strike", "3", "", "Tactic", "", "Rogue", "Attack with an exhausted Rogue you control. It stays exhausted. This attack ignores Defense.", 4],
@@ -447,6 +446,7 @@ const RAW_EQUIP=[
 ["Knight's Sword", "", "Sword", "Paladin", "Equipped hero gets +3 Strength.", "3", "One-Handed", "3", "0", 6],
 ["Leg Armor of Riverstead", "", "Greaves", "Generic", "Equipped hero gets +1 Defense.", "2", "Legs", "0", "1", 4],
 ["Long Dagger", "", "Dagger", "Rogue", "Equipped hero gets +2 Strength.", "2", "One-Handed", "2", "0", 3],
+["Viper Fang Dagger", "", "Dagger", "Rogue", "Equipped hero gets +1 Strength.", "1", "One-Handed", "1", "0", 1],
 ["Long Sword", "", "Sword", "Generic", "Equipped hero gets +3 Strength.", "3", "Two-Handed", "3", "0", 6],
 ["Longbow", "", "Bow", "Ranger", "Equipped hero gets +1 Defense. Arrows it activates deal +1 damage.", "3", "Two-Handed", "0", "1", 4],
 ["Mace of Dawn", "", "Mace", "Cleric", "Equipped hero gets +1 Strength. Whenever it attacks, heal any target for 1 Health Point.", "2", "One-Handed", "1", "0", 3],
@@ -491,8 +491,7 @@ const RAW_EQUIP=[
 ];
 const RAW_TOKENS=[
 ["Revenant King", "Summon", "Revenant", "Necromancer", "4", "", "4", "0", "", "Impervious. (It can't be dealt damage or destroyed, but it dies if it loses all its Health Points.)", "Revenant King", 1],
-["Dagger", "Equipment", "Dagger", "Rogue", "1", "0", "", "0", "One-Handed", "Equipped hero gets +1 Strength.", "Armed; Blademaster's Choice", 2],
-["Viper Fang Dagger", "Equipment", "Dagger", "Rogue", "1", "0", "", "1", "One-Handed", "Equipped hero gets +1 Strength and poisonous 1.", "Ritual of Fang", 2],
+["Dagger", "Equipment", "Dagger", "Rogue", "1", "0", "", "0", "One-Handed", "Equipped hero gets +1 Strength.", "", 2],
 ["Doll", "Item", "", "Generic", "0", "0", "5", "0", "", "Takes an inventory slot. It can be targeted and dealt damage like a hero. At 0 Health Points it is destroyed.", "Mocking Doll", 1],
 ["Soldier", "Summon", "Soldier", "Paladin", "2", "", "3", "0", "", "", "Conscript; Noble Choice; Rally the Troops", 3],
 ["Beast", "Summon", "Beast", "Druid", "3", "", "4", "0", "", "", "Beast; Out of the Woods", 3],
@@ -524,7 +523,7 @@ const RAW_TOKENS=[
 ["Abomination", "Summon", "Abomination", "Necromancer", "5", "", "5", "0", "", "", "From Darkness", 1],
 ["Remains", "Item", "", "Necromancer", "", "", "", "0", "", "Sacrifice this: Gain 1 Aura. Spend it only to play summon cards.", "Cursed Urn", 1]
 ];
-const TOKEN_SOURCES={"Revenant King": [["Revenant King", 1]], "Frost Kat Recipe": [["Frost Kat", 1]], "Time Kat Recipe": [["Time Kat", 1]], "Flame Kat Recipe": [["Flame Kat", 1]], "Z Recipe": [["Z", 1]], "Heartwood Seed": [["Sapling", 1]], "Armed": [["Dagger", 1]], "Blademaster's Choice": [["Dagger", 1]], "Ritual of Fang": [["Viper Fang Dagger", 1]], "Mocking Doll": [["Doll", 1]], "Conscript": [["Soldier", 1]], "Noble Choice": [["Soldier", 1]], "Rally the Troops": [["Soldier", 2]], "Beast": [["Beast", 1]], "Out of the Woods": [["Beast", 1]], "Heavy Beast": [["Heavy Beast", 1]], "Elk of the Woods": [["Woods Beast", 1]], "Elk": [["Elk", 1]], "Nature's Choice": [["Elk", 1]], "Wolves": [["Wolf", 2]], "Call to Companions": [["Wolf", 3]], "Rootfolk": [["Rootfolk", 1]], "Great Rootfolk": [["Great Rootfolk", 1]], "Lesser Elemental": [["Elemental", 1]], "Greater Elemental": [["Greater Elemental", 1]], "Aurawing": [["Aurawing Familiar", 1]], "Drawwing": [["Drawwing Familiar", 1]], "Spore Calling": [["Spore", 1]], "Warden of the Woods": [["Squirrel", 3]], "Verdant Sage": [["Spectral Elk", 1]], "Sword of Eliazar": [["Eliazar", 1]], "Boost Ritual": [["Spell Damage Pillar", 1]], "Volt Jab": [["Spell Damage Pillar", 1]], "Lightning Lance": [["Spell Damage Pillar", 1]], "Lightning Rod": [["Spell Damage Pillar", 2]], "Ritual of Power": [["Spell Damage Pillar", 3]], "Dark Insight": [["Pain Pillar", 1]], "Ritual of Pain": [["Pain Pillar", 1]], "Splitting Ritual": [["Spell Damage Pillar", 1], ["Pain Pillar", 1]], "Doubling Ritual": [["Spell Damage Pillar", 2], ["Pain Pillar", 2]], "Clockwork Pair": [["Construct", 2]], "Iron Guardians": [["Construct", 2]], "Raise Revenant": [["Revenant", 1]], "Restless Dead": [["Revenant", 2]], "Grave Tide": [["Revenant", 5]], "Grave Whispers": [["Revenant", 1]], "Rise from the Grave": [["Revenant", 3]], "Grave Caller's Wand": [["Revenant", 2]], "From Darkness": [["Abomination", 1]], "Cursed Urn": [["Remains", 2]]};
+const TOKEN_SOURCES={"Revenant King": [["Revenant King", 1]], "Frost Kat Recipe": [["Frost Kat", 1]], "Time Kat Recipe": [["Time Kat", 1]], "Flame Kat Recipe": [["Flame Kat", 1]], "Z Recipe": [["Z", 1]], "Heartwood Seed": [["Sapling", 1]], "Mocking Doll": [["Doll", 1]], "Conscript": [["Soldier", 1]], "Noble Choice": [["Soldier", 1]], "Rally the Troops": [["Soldier", 2]], "Beast": [["Beast", 1]], "Out of the Woods": [["Beast", 1]], "Heavy Beast": [["Heavy Beast", 1]], "Elk of the Woods": [["Woods Beast", 1]], "Elk": [["Elk", 1]], "Nature's Choice": [["Elk", 1]], "Wolves": [["Wolf", 2]], "Call to Companions": [["Wolf", 3]], "Rootfolk": [["Rootfolk", 1]], "Great Rootfolk": [["Great Rootfolk", 1]], "Lesser Elemental": [["Elemental", 1]], "Greater Elemental": [["Greater Elemental", 1]], "Aurawing": [["Aurawing Familiar", 1]], "Drawwing": [["Drawwing Familiar", 1]], "Spore Calling": [["Spore", 1]], "Warden of the Woods": [["Squirrel", 3]], "Verdant Sage": [["Spectral Elk", 1]], "Sword of Eliazar": [["Eliazar", 1]], "Boost Ritual": [["Spell Damage Pillar", 1]], "Volt Jab": [["Spell Damage Pillar", 1]], "Lightning Lance": [["Spell Damage Pillar", 1]], "Lightning Rod": [["Spell Damage Pillar", 2]], "Ritual of Power": [["Spell Damage Pillar", 3]], "Dark Insight": [["Pain Pillar", 1]], "Ritual of Pain": [["Pain Pillar", 1]], "Splitting Ritual": [["Spell Damage Pillar", 1], ["Pain Pillar", 1]], "Doubling Ritual": [["Spell Damage Pillar", 2], ["Pain Pillar", 2]], "Clockwork Pair": [["Construct", 2]], "Iron Guardians": [["Construct", 2]], "Raise Revenant": [["Revenant", 1]], "Restless Dead": [["Revenant", 2]], "Grave Tide": [["Revenant", 5]], "Grave Whispers": [["Revenant", 1]], "Rise from the Grave": [["Revenant", 3]], "Grave Caller's Wand": [["Revenant", 2]], "From Darkness": [["Abomination", 1]], "Cursed Urn": [["Remains", 2]]};
 
 /* Renamed cards: old name -> new name. Saved decks, share links, imports and saved games use this to find the card. */
 const CARD_RENAMES={"Siphon Life":"Draw Life","Farewell":"Catastrophe","Bloodhowl":"Bar-Bear Ian","Curse of Exhaustion":"Exhausting Wave","Sure Fire Choice":"Deeg's Choice","Nature's Choice":"Jess' Choice","Heavy Bow":"Deeg's Heavy Bow","Necromancer D":"Xlek Grave Robber","Gold Bar":"Gold Ingot","Platinum Bar":"Platinum Ingot","Silver Bar":"Silver Ingot","Wild Defense":"Shield Wall","Hammer":"Hammer of Ruin","Wolf":"Wolves","Cloak of Shadow":"Cloak of Protection","Resistance Shield":"Chains of Darkness","Sphere of Resistance":"Sphere of Hindrance","Battle Horn":"Xakro's War Horn","Phoenix Down":"Feather of Zaawa","Necromancer A":"Gravecaller","Necromancer B":"Jorkev, the Pillager","Necromancer C":"Filth Scavenger","Artificer A":"Wren Partsfinder","Artificer B":"Material Bender","Artificer C":"Val Craftsmith","Artificer D":"Gadget Commander","Artificer E":"Cy the Builder"};
@@ -550,6 +549,7 @@ const DEPRECATED_EQUIP=[
 ["Drums of War", "", "Instrument", "Bard", "Other Heroes in your party gain +1 STR while this Hero is ready.", "1", "Two-Handed", "0", "0", 2]
 ];
 const DEPRECATED_CARDS=[
+[2, "Ritual of Fang", "2", "", "Tactic", "", "Rogue", "Create a Viper Fang Dagger token.", 1],
 [2, "Bind", "1", "", "Tactic", "", "Barbarian", "This hero gets +1 Strength until end of turn.\n{L3} Also exhaust target hero with less Defense than this hero's Strength.", 2],
 [1, "Blood Price", "3", "Legendary", "Tactic", "", "Barbarian", "As an additional cost to play this card, this Barbarian loses X Health Points. It gets +X Strength until end of turn.", 4],
 [2, "Dark Arts", "2", "", "Spell", "", "Warlock", "As an additional cost to play this card, this hero loses X Health Points.\nTarget enemy loses X Health Points.", 3],
@@ -624,6 +624,7 @@ const EQUIP_UPGRADES={
 "Ritual Athame": [3, "Equipped hero gets +1 Strength. Once per turn, when you lose Health Points to pay a cost, target enemy loses 2 Health Points.", 1, 0],
 "Shillelagh": [3, "Equipped hero gets +2 Strength. Exhaust a summon you control: This hero gets +1 Strength until end of turn.", 2, 0],
 "Sword of Riverstead": [4, "Equipped hero gets +3 Strength and piercing 1.", 3, 0],
+"Viper Fang Dagger": [4, "Equipped hero gets +2 Strength and has poisonous 1.", 2, 0],
 "Long Dagger": [4, "Equipped hero gets +3 Strength and piercing 1.", 3, 0],
 "Feather Blade": [4, "Equipped hero gets +2 Strength.", 2, 0],
 "Poison-Tipped Dagger": [4, "Equipped hero gets +1 Strength and has poisonous 3.", 1, 0],

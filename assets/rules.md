@@ -1,7 +1,7 @@
 # Riverstead
 *Official Rules*
 
-*Version: November 30, 2026 (update 62: Bind and Blood Price deprecated)*
+*Version: December 1, 2026 (update 63: Ritual of Fang deprecated)*
 
 ## 1. Welcome to Riverstead
 
@@ -121,8 +121,7 @@ Tokens are cards created by effects rather than drawn from your library, such as
 
 | Token | Kind | Stats | Aura to equip | Text | Made by |
 |---|---|---|---|---|---|
-| Dagger | Equipment - Dagger (Rogue, One-Handed) | +1 STR | 0 | Equipped Hero gains +1 STR. | Armed, Blademaster’s Choice |
-| Viper Fang Dagger | Equipment - Dagger (Rogue, One-Handed) | +1 STR | 1 | Equipped Hero gains +1 STR and Poisonous 1. | Ritual of Fang |
+| Dagger | Equipment - Dagger (Rogue, One-Handed) | +1 STR | 0 | Equipped Hero gains +1 STR. | Card effects that create a Dagger |
 | Doll | Item | 0 STR, 0 DEF, 5 HP | — | Takes an inventory slot. It can be targeted and dealt damage like a Hero. At 0 HP it is destroyed. | Mocking Doll |
 | Soldier | Summon | 2/3 | — | | Conscript, Noble Choice, Rally the Troops |
 | Eliazar | Summon (Soldier) | 3/5 | — | | Sword of Eliazar |
@@ -708,7 +707,7 @@ Quick definitions of the terms used in these rules and on cards, grouped by topi
 - **Enchantment**: Card attached to a Hero (or, if its card says “target enemy”, an enemy summon) that changes it. Card text says “Enchanted ally”.
 - **Curse**: Enchantment subtype (Warlock) that weakens what it's attached to.
 - **Summon**: Card type that creates a creature, and the creature itself. Playing a summon card exhausts the Hero only if the card says “Exhaust this Hero.” A summon has STR/HP, enters exhausted, can attack whenever you have priority, can't be equipped. At 0 HP it dies and is destroyed. It can't be revived.
-- **Token**: A card created by an effect. Pillars and summons go on the battlefield. Equipment and item tokens (Dagger, Viper Fang Dagger, Doll) take an inventory slot. A token’s Aura cost is 0 unless it says otherwise (Viper Fang Dagger costs 1 to equip). Tokens that leave play are removed from the game. See the token list in The Cards.
+- **Token**: A card created by an effect. Pillars and summons go on the battlefield. Equipment and item tokens (Dagger, Doll) take an inventory slot. A token’s Aura cost is 0 unless it says otherwise. Tokens that leave play are removed from the game. See the token list in The Cards.
 - **Hidden**: Supertype. Set face down in an inventory slot as an action. To trigger it, exhaust a ready Hero of its class (any Hero for Generic) and pay its cost. Resolves before the action that triggered it.
 - **Legendary**: Supertype. Only 1 copy per deck.
 - **Version (v1, v2…)**: The number in a card’s bottom corner. It goes up whenever the card changes. Play the newest version.
@@ -799,5 +798,5 @@ Quick definitions of the terms used in these rules and on cards, grouped by topi
 - **Pillar (Mage, Warlock)**: Token type made by Conjure. Rituals can sacrifice, double and destroy any Pillar.
 - **Spell Damage +X (Mage)**: Spells deal X extra damage.
 - **Spell Damage Pillar (Mage)**: Pillar token. Your next spell has +2 Spell Damage; sacrifice the Pillar after that spell resolves.
-- **Deprecated card**: A card removed from play. It isn't legal in decks. Deprecated: Pop Rocks (Nov 1, 2026), Quick Inventory (Nov 2, 2026), Refrain (Nov 9, 2026), Fortify and Pull Together (Nov 9, 2026, update 26), Campfire (Nov 10, 2026, update 28). Update 40 (Nov 19, 2026): Sanctuary, Line It Up, Quickdraw, Blunt-Point Force, Poison Dart, Rapid Shot, Call of Nature, Drawwing, Energy Stone, Entangling Roots, Evolve, Hand of the Protector, Primal Energy, Populate, Return to the Earth, Spore Calling, Tooth, Beast, Broken Blade, Cut Off, Pillage the Dead, Vigil, Protect, Take a Stand, Noble Promotion, Self Sacrifice, Brain Rot, Disorient, Mind Rend, Night Terror, Fog of Darkness, Distract, "Dazzling Melody", Drums of War, Frog in the Throat, "Lullaby", "Marching Cadence", Mirrored Chant, "Peace", "Duet", Strong Stance, Tempo Change, "Rousing Chorus", Levitate; Heroes Shadow Ranger, Beast Tracker, Verdant Sage, Rootfolk Elder, Demon Pactist, Battle Minstrel and Skullcrusher. Update 41 (Nov 19, 2026): Disarm, Ice Bath and Pitfall. Update 46 (Nov 20, 2026): Rapacious Encore. Update 56 (Nov 26, 2026): Dark Arts. Update 62 (Nov 30, 2026): Bind and Blood Price.
+- **Deprecated card**: A card removed from play. It isn't legal in decks. Deprecated: Pop Rocks (Nov 1, 2026), Quick Inventory (Nov 2, 2026), Refrain (Nov 9, 2026), Fortify and Pull Together (Nov 9, 2026, update 26), Campfire (Nov 10, 2026, update 28). Update 40 (Nov 19, 2026): Sanctuary, Line It Up, Quickdraw, Blunt-Point Force, Poison Dart, Rapid Shot, Call of Nature, Drawwing, Energy Stone, Entangling Roots, Evolve, Hand of the Protector, Primal Energy, Populate, Return to the Earth, Spore Calling, Tooth, Beast, Broken Blade, Cut Off, Pillage the Dead, Vigil, Protect, Take a Stand, Noble Promotion, Self Sacrifice, Brain Rot, Disorient, Mind Rend, Night Terror, Fog of Darkness, Distract, "Dazzling Melody", Drums of War, Frog in the Throat, "Lullaby", "Marching Cadence", Mirrored Chant, "Peace", "Duet", Strong Stance, Tempo Change, "Rousing Chorus", Levitate; Heroes Shadow Ranger, Beast Tracker, Verdant Sage, Rootfolk Elder, Demon Pactist, Battle Minstrel and Skullcrusher. Update 41 (Nov 19, 2026): Disarm, Ice Bath and Pitfall. Update 46 (Nov 20, 2026): Rapacious Encore. Update 56 (Nov 26, 2026): Dark Arts. Update 62 (Nov 30, 2026): Bind and Blood Price. Update 63 (Dec 1, 2026): Ritual of Fang.
 - **Pain Pillar (Warlock)**: At Dusk, target enemy loses 1 HP. Each Pain Pillar triggers separately, and you choose a target for each one.

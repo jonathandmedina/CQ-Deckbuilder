@@ -278,7 +278,7 @@ function stealth(s,o){if(o.kind==="summon")return!!o.stealth||modHas(o,"stealth"
 function cardProof(s,o,enemy){return o.kind==="hero"&&(eqList(o).some(e=>(e.name==="Cloak of Protection"||e.name==="Cloak of Shadow")&&(!isUp(s,e)||enemy!==false))||modHas(o,"untarget"))}
 function poisonous(s,h,dealt){if(!h||h.kind!=="hero")return 0;let n=0; /* update 23: every instance of Poisonous triggers separately (they add up) */
   if(h.name==="Dark Fang")n+=h.lvl>=3?(dealt||0):1;
-  eqList(h).forEach(e=>{if(e.name==="Viper Fang Dagger")n+=1;if(e.x&&e.x.poison)n+=1;if(e.name==="Poison-Tipped Dagger")n+=isUp(s,e)?3:2});
+  eqList(h).forEach(e=>{if(e.name==="Viper Fang Dagger"&&isUp(s,e))n+=1; /* Update 63: the upgraded side has Poisonous 1 */if(e.x&&e.x.poison)n+=1;if(e.name==="Poison-Tipped Dagger")n+=isUp(s,e)?3:2});
   if(h.cls==="Rogue"&&P(s,h.owner).pm.poisonous)n+=1;return n}
 function lifelink(s,h){return h.kind==="hero"&&((h.name==="Radiant Oracle"&&h.lvl>=3)||hasEqN(h,"Ring of Radiance")||modHas(h,"lifelink"))}
 /* Guard from one piece of equipment (upgraded Knight's Sword: Guard 2). before=true: the value before its upgrade */
@@ -1491,7 +1491,7 @@ function manualOp(s,pid,a){const pl=P(s,pid);const t=a.target?resolveTarget(s,a.
   case"level":if(t&&t.kind==="hero"){if(a.neg){if(t.lvl>0){if(t.lvl%2===0){const k=["str","def","aura"].find(k=>t.bon[k]>0);if(k)t.bon[k]--}t.lvl--;log(s,`${who}: ${t.name} loses a level (Level ${t.lvl}).`,pid)}}else levelUp(s,t,a.k||"str")}break;
   case"summon":if(TOK[a.name]&&TOK[a.name].tkind==="Summon")makeSummon(s,pid,a.name);break;
   case"pillar":if(a.name==="Spell Damage Pillar"||a.name==="Pain Pillar")makePillar(s,pid,a.name);break;
-  case"dagger":{const e=makeEqToken(s,pid,a.name==="Viper Fang Dagger"?"Viper Fang Dagger":"Dagger");toInv(s,pid,e);log(s,`${who} creates a ${e.name} token in inventory.`,pid);break}
+  case"dagger":{const e=makeEqToken(s,pid,"Dagger");toInv(s,pid,e);log(s,`${who} creates a ${e.name} token in inventory.`,pid);break}
   case"doll":E.makeDoll(s,pid);break;
   case"destroy":if(t&&t.kind!=="hero"&&t.kind!=="player"){log(s,`${who}:`,pid);destroyObj(s,t,!!a.neg)}break;
   case"discard":{const c=pl.hand.find(c=>c.uid===a.card);if(c){pl.hand.splice(pl.hand.indexOf(c),1);pl.disc.push(c);log(s,`${who} discards ${DB[c.id].name}.`,pid)}break}

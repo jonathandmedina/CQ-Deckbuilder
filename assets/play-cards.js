@@ -163,7 +163,7 @@ def("Beat Down",{run(c){buff(c.actor,{str:2});const tg=rand(c,enemies(c).filter(
 def("On the Job Training",{run(c){const tg=rand(c,enemies(c).filter(e=>!E.stealth(c.s,e)&&!E.noAttack(c.s,e)));attack(c,c.actor,tg,{after:"levelIfDmg"})}});
 def("Bruised",{run(c){c.actor.fl.bruisedRound=c.s.round}});
 def("Run It Back",{run(c){c.actor.fl.runBackRound=c.s.round;c.actor.fl.runBackUsed=false}});
-def("Second Wind",{t:[t("allyHero","Enraged Barbarian",(s,o)=>o.cls==="Barbarian"&&E.enraged(s,o))],run(c){heal(c,c.t[0],3);if(c.t[0]){c.t[0].ex=false;log(c,`${c.t[0].name} readies.`)}}});
+def("Second Wind",{t:[t("allyHero","Enraged Barbarian",(s,o)=>o.cls==="Barbarian"&&E.enraged(s,o))],run(c){const h=c.t[0];if(!h)return;h.ex=false;h.fl.loseCtrlRound=c.s.round;log(c,`${h.name} readies. Its Health Points can't be reduced below 1 this turn.`)}}); /* Update 63 */
 def("War Chant",{run(c){const bs=living(c.me).filter(h=>h.cls==="Barbarian"&&h.lvl>=1);c.me.aura+=bs.length;bs.forEach(h=>h.fl.noAuraRound=c.s.round+1);log(c,`${c.me.name} gains ${bs.length} Aura.`)}});
 def("Campfire",{enter(c){c.inst.ctr={camp:3}}});
 def("Lose Control",{t:[cls("Barbarian")],run(c){if(c.t[0])c.t[0].fl.loseCtrlRound=c.s.round}});
@@ -175,10 +175,14 @@ def("Spread the Sickness",{t:[ANY],run(c){const o=c.t[0];if(o&&o.st){o.st.poison
 def("Overdose",{t:[t("any","Poisoned target",(s,o)=>o.st&&o.st.poison>0)],run(c){if(c.t[0])E.exhaust(c.s,c.pid,c.t[0])}});
 def("Envenom",{run(c){c.me.pm.poisonous=1;log(c,"Rogues gain Poisonous 1 this turn.")}});
 def("Vanish",{t:[cls("Rogue")],run(c){buff(c.t[0],{stealth:1})}});
-def("Armed",{t:[cls("Rogue")],run(c){const h=c.t[0];if(!h)return;E.equipTo(c.s,h,E.makeEqToken(c.s,c.pid,"Dagger"))}});
+/* Update 63: Armed equips equipment from your inventory to a Rogue for free (class and level requirements still apply) */
+def("Armed",{t:[t("anyEquip","equipment in your inventory",(s,o,ctx)=>{const f=E.find(s,o.uid);return !!f&&f.zone==="inv"&&(!ctx||!ctx.actor||f.pid===ctx.actor.owner)}),cls("Rogue")],run(c){const e=c.t[0],h=c.t[1];if(!e||!h)return;
+  if(!E.canUseEq(c.s,h,e))return log(c,`${h.name} can't use ${e.name}.`);const i=c.me.inv.indexOf(e);if(i<0)return;c.me.inv.splice(i,1);E.equipTo(c.s,h,e)}});
 def("Quick Inventory",{run(c){E.toInv(c.s,c.pid,E.makeEqToken(c.s,c.pid,"Dagger"));log(c,"A Dagger token goes to inventory.")}});
-def("Ritual of Fang",{run(c){E.toInv(c.s,c.pid,E.makeEqToken(c.s,c.pid,"Viper Fang Dagger"));log(c,"A Viper Fang Dagger token goes to inventory.")}});
-def("Blademaster's Choice",Object.assign(M(2,[{label:"+1 additional STR",run:c=>{c._x.str=1}},{label:"Poisonous 1",run:c=>{c._x.poison=1}},{label:"Stun on combat damage",run:c=>{c._x.stun=1}}]),{run(c){const x={};c._x=x;(c.modes||[]).forEach(i=>this.modes.opts[i]&&this.modes.opts[i].run(c));const e=E.makeEqToken(c.s,c.pid,"Dagger",x);if(x.str)e.pstr+=1;E.toInv(c.s,c.pid,e);log(c,"A custom Dagger token goes to inventory.")}}));
+/* Ritual of Fang: deprecated in Update 63 (Viper Fang Dagger is now an equipment card) */
+def("Blademaster's Choice",M(2,[{label:"Steal 2 gold",run:c=>E.stealGold(c.s,c.pid,E.oppOf(c.s,c.pid),2,"Blademaster's Choice")},
+  {label:"Target Rogue gets +2 Strength until end of turn",t:[cls("Rogue")],run:c=>{if(c.t[0]){buff(c.t[0],{str:2});log(c,`${c.t[0].name} gets +2 STR this turn.`)}}},
+  {label:"Target Rogue gains stealth until end of turn",t:[cls("Rogue")],run:c=>{if(c.t[0]){buff(c.t[0],{stealth:1});log(c,`${c.t[0].name} gains Stealth this turn.`)}}}])); /* Update 63 */
 def("Resourceful Maneuver",{t:[cls("Rogue")],can:(s,pid)=>s.p[pid].disc.some(x=>(E.DB[x.id]||{}).kind==="equip"&&E.DB[x.id].sub==="Dagger"),run(c){const pl=c.me;const i=pl.disc.findIndex(x=>(E.DB[x.id]||{}).kind==="equip"&&E.DB[x.id].sub==="Dagger");if(i<0||!c.t[0])return;const card=pl.disc.splice(i,1)[0];E.equipTo(c.s,c.t[0],E.eqObjFromCard(c.s,c.pid,card))}});
 def("Broken Blade",{t:[t("allyHero","your Hero with a Dagger",(s,o)=>E.eqList(o).some(e=>E.isDagger(s,e)))],can:(s,pid)=>E.living(s.p[pid]).some(h=>E.eqList(h).some(e=>E.isDagger(s,e))),run(c){const h=c.t[0];if(!h)return;const d=daggers(h,c.s)[0];if(d){destroy(c,d);h.ex=false;log(c,`${h.name} readies.`)}}}); /* update 18 */
 def("Flick Dagger",{can:(s,pid,a)=>a&&E.eqList(a).some(e=>E.isDagger(s,e)),run(c){const d=daggers(c.actor,c.s)[0];if(!d)return;destroy(c,d);const n=dstr(c,c.actor);enemies(c).forEach(e=>D(c,e,n))}});

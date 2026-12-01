@@ -41,9 +41,9 @@ ok(D["h:Shadow Ranger"]&&D["h:Shadow Ranger"].dep&&D["Drums of War"]&&D["Drums o
  for(let i=0;i<300&&s.round===1;i++){const pr=s.pend[0];if(pr){E.act(s,pr.pid,ctx.CQAI.choose(s,pr.pid));continue}if(s.phase==="battle")E.act(s,s.prio,{type:"pass"});else if(s.phase==="town"){const p=s.town?s.town.order[s.town.i]:0;const op=E.options(s,p);E.act(s,p,op.find(x=>/leave|done|town/i.test(x.type))||op[0])}else break}
  const askP=s.pend.find(p=>p.type==="ask"&&/Brute's Banner/.test(p.title||""));
  ok(tied>1?!!askP:true,"Brute's Banner asks when tied ("+tied+" tied at "+top+")");if(askP){E.act(s,askP.pid,{type:"ask",i:1});const b=s.p[0].heroes.find(h=>h.fl.bannerRound===s.round);ok(b&&b.uid===askP.opts[1].v,"chosen Barbarian gets the Banner")}}
-/* Brutality's Choice: +2 STR and wound twice */
+/* Brutality's Choice: +2 STR (Update 64: mode 2 is now an optional free equip from inventory) */
 {const s=game(["Rage Brute","Savage Raider","Fury Titan"]);const a=E.actorFor(s,0);const s0=E.str(s,a);const c=hand(s,0,"Brutality's Choice");const r=play(s,c,{modes:[0,2]});
- ok(r.ok,"Brutality's Choice plays "+(r.err||""));ok(E.str(s,a)===s0+2,"+2 STR");const en=s.p[1].heroes[2];E.damage(s,a,en,3,{card:true});ok(en.st.wound===2,"next damage Wounds twice");E.damage(s,a,en,3,{card:true});ok(en.st.wound===2,"only once");}
+ ok(r.ok,"Brutality's Choice plays "+(r.err||""));ok(E.str(s,a)===s0+2,"+2 STR");const en=s.p[1].heroes[2];ok(!(en.st.wound>0),"Update 64: the Wound-twice option is gone");}
 /* Vonugutt's Choice: pillar + burn twice */
 {const s=game(["Ember Mage","Storm Caller","Diviner Mage"]);const c=hand(s,0,"Vonugutt's Choice");const tg=s.p[1].heroes[0];const r=play(s,c,{modes:[0,1],targets:[tg.uid]});
  ok(r.ok,"Vonugutt's Choice plays "+(r.err||""));ok(s.p[0].bf.some(o=>o.name==="Spell Damage Pillar"),"Conjures a Spell Damage Pillar");ok(tg.st.burn===2,"Burns twice");}

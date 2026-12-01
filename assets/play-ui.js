@@ -1171,6 +1171,40 @@ document.addEventListener("pointercancel",e=>dragEnd(e,true),true);
 /* the click that ends a drag must not also open the card's window */
 document.addEventListener("click",e=>{if(Date.now()-dragEat<350&&e.target.closest&&e.target.closest("#play-root .pl-hand")){e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener("keydown",e=>{if(e.key==="Escape"&&drag&&drag.on)dragEnd(null,true)});
+/* Dec 1 (Update 64): drag one of your ready Heroes (or summons) onto an enemy to attack it. Legal targets light up while you drag; release on one to attack it. */
+const ATK_CSS=`.atk-ghost{position:fixed;left:0;top:0;z-index:1400;pointer-events:none;opacity:.88;filter:drop-shadow(0 14px 26px rgba(0,0,0,.6));transform-origin:top left}
+.atk-ghost>*{pointer-events:none;margin:0}.atk-tag{position:fixed;z-index:1401;pointer-events:none;font:700 .8rem/1 var(--body);padding:6px 10px;border-radius:999px;background:#c0392b;color:#fff;box-shadow:0 4px 12px rgba(0,0,0,.5);white-space:nowrap}
+.atk-tag.ok{background:#f2c14e;color:#2A1606}.atk-line{position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:1399}
+#play-root .ph.actor,#play-root .ps{touch-action:none}html.pl-atkdrag,html.pl-atkdrag *{cursor:grabbing!important;user-select:none}`;
+{const st=document.createElement("style");st.textContent=ATK_CSS;document.head.appendChild(st)}
+let adrag=null,atkEat=0;
+function atkOpt(uid){const s=view();if(!s||U.tgt||s.over||drag)return null;return legal().find(o=>o.type==="attack"&&o.att===uid)||null}
+document.addEventListener("dragstart",e=>{if(e.target.closest&&e.target.closest('#play-root [data-pa="obj"]'))e.preventDefault()},true);
+document.addEventListener("pointerdown",e=>{if(e.button!==0||adrag)return;const el=e.target.closest&&e.target.closest('#play-root [data-pa="obj"][data-u]');
+  if(!el||el.closest(".pl-hand")||e.target.closest(".zoom,.flip,[data-zoom],button.btn,.tg.eq,.soul-btn"))return;const o=atkOpt(el.dataset.u);if(!o)return;
+  adrag={o,el,x:e.clientX,y:e.clientY,id:e.pointerId,on:false}},true);
+function atkStart(d){const s=view();let sl=[];try{sl=E.need(s,U.me,d.o)}catch(err){return false}if(!sl.length||!sl[0].cands.length)return false;
+  d.tg={set:new Set(sl[0].cands),els:[]};dragMark(d);d.on=true;document.documentElement.classList.add("pl-atkdrag");hcPopHide();
+  const r=d.el.getBoundingClientRect();const w=Math.min(r.width,170),k=w/r.width;const g=document.createElement("div");g.className="atk-ghost";g.style.width=r.width+"px";
+  g.innerHTML=d.el.outerHTML;g.querySelectorAll("[data-pa],[data-u]").forEach(x=>{x.removeAttribute("data-pa");x.removeAttribute("data-u")});g.style.transform=`scale(${k})`;
+  document.body.appendChild(g);d.g=g;d.k=k;d.ox=(d.x-r.left)*k;d.oy=(d.y-r.top)*k;d.sx=r.left+r.width/2;d.sy=r.top+r.height/2;
+  const svg=document.createElementNS("http://www.w3.org/2000/svg","svg");svg.setAttribute("class","atk-line");svg.innerHTML='<path fill="none" stroke="#f2c14e" stroke-width="4" stroke-linecap="round" stroke-dasharray="10 7"/>';document.body.appendChild(svg);d.svg=svg;
+  const tag=document.createElement("div");tag.className="atk-tag";document.body.appendChild(tag);d.tag=tag;d.el.style.opacity=".55";return true}
+document.addEventListener("pointermove",e=>{const d=adrag;if(!d||e.pointerId!==d.id)return;
+  if(!d.on){if(Math.hypot(e.clientX-d.x,e.clientY-d.y)<10)return;if(!atkStart(d)){adrag=null;return}}
+  e.preventDefault();const x=e.clientX,y=e.clientY;d.g.style.transform=`translate3d(${(x-d.ox).toFixed(1)}px,${(y-d.oy).toFixed(1)}px,0) scale(${d.k})`;
+  d.svg.firstChild.setAttribute("d",`M${d.sx} ${d.sy} Q${(d.sx+x)/2} ${Math.min(d.sy,y)-60} ${x} ${y}`);
+  const hit=dragHit(x,y,d);const nm=hit?((hit.getAttribute("aria-label")||"").split(",")[0]||(hit.querySelector("b,.ph-name")||{}).textContent||"this target"):"";
+  d.tag.textContent=hit?`Release to attack ${nm}`:"Drag onto an enemy to attack";d.tag.classList.toggle("ok",!!hit);d.tag.style.left=(x+16)+"px";d.tag.style.top=(y+18)+"px"},{capture:true,passive:false});
+function atkEnd(e,cancel){const d=adrag;if(!d||(e&&e.pointerId!==d.id))return;adrag=null;if(!d.on)return;atkEat=Date.now();
+  const hit=!cancel&&e?dragHit(e.clientX,e.clientY,d):null;const tu=hit&&hit.dataset.u;dragClear(d);
+  [d.g,d.svg,d.tag].forEach(x=>x&&x.remove());d.el.style.opacity="";document.documentElement.classList.remove("pl-atkdrag");
+  if(!tu)return;closeModal();begin(Object.assign({},d.o));if(U.tgt&&U.tgt.i===0&&U.tgt.slots[0]&&U.tgt.slots[0].cands.includes(tu))pickTarget(tu)}
+document.addEventListener("pointerup",e=>atkEnd(e,false),true);
+document.addEventListener("pointercancel",e=>atkEnd(e,true),true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape"&&adrag&&adrag.on)atkEnd(null,true)});
+/* the click that ends an attack drag must not also open the Hero's window */
+document.addEventListener("click",e=>{if(Date.now()-atkEat<350&&e.target.closest&&e.target.closest("#play-root")){e.stopPropagation();e.preventDefault()}},true);
 document.addEventListener("pointerdown",()=>{SND.unlock();if(U.s&&U.mode!=="lobby"&&location.hash==="#play")MUS.sync(true)},{capture:true});
 
 /* new game events since the last render: destroyed pop-ups, sounds, and a chime when the action shifts */

@@ -1,7 +1,7 @@
 # Riverstead
 *Official Rules*
 
-*Version: December 1, 2026 (update 63: Ritual of Fang deprecated)*
+*Version: December 1, 2026 (update 64: Amulet equipment subtype)*
 
 ## 1. Welcome to Riverstead
 
@@ -97,7 +97,7 @@ Items go into your inventory slots and stay there until used or removed. Item su
 
 ### Equipment
 
-Weapons, armor, instruments and accessories that you equip to a Hero to boost it. An equipment card's subtype names what it is: Sword, Dagger, Axe, Hammer, Mace, Club, Bow, Staff, Wand, Chalice, Shield, Helm, Crown, Headband, Chestplate, Robe, Cloak, Gauntlets, Greaves, Boots, Ring, Quiver or Instrument. Equipment has one cost: its Aura cost, which you pay every time you equip it, whether from your hand, from your inventory, or by moving it to another Hero. There is no separate equip cost. Some items and equipment can also be upgraded with Gold at the Blacksmith. See Upgrading.
+Weapons, armor, instruments and accessories that you equip to a Hero to boost it. An equipment card's subtype names what it is: Sword, Dagger, Axe, Hammer, Mace, Club, Bow, Staff, Wand, Chalice, Shield, Helm, Crown, Headband, Chestplate, Robe, Cloak, Gauntlets, Greaves, Boots, Ring, Amulet, Quiver or Instrument. Equipment has one cost: its Aura cost, which you pay every time you equip it, whether from your hand, from your inventory, or by moving it to another Hero. There is no separate equip cost. Some items and equipment can also be upgraded with Gold at the Blacksmith. See Upgrading.
 
 ### Enchantments and Curses
 
@@ -529,7 +529,7 @@ Each Hero has these regions. Only one piece of equipment can fill each region.
 | Hands (2) | One-Handed weapons use one Hand. Two-Handed weapons and instruments use both. |
 | Legs | Greaves |
 | Feet | Boots |
-| Accessory | Rings, quivers |
+| Accessory | Rings, amulets, quivers |
 
 ### Replacing Equipment
 
@@ -700,7 +700,7 @@ Quick definitions of the terms used in these rules and on cards, grouped by topi
 - **Trap**: A Hidden card with the subtype Trap.
 - **Arrow**: Ranger item. Activating it is an action: pay its Aura cost and exhaust the Hero.
 - **Material**: Generic item with its own use (Rose Quartz and Topaz, which you may exile at Dawn, exhausting a Hero, for a one-time effect; that Hero sits out the Battle Phase). The Ingots and Almandine are Set 2 cards.
-- **Equipment**: Card that boosts a Hero while equipped. Its subtype names the item: Sword, Dagger, Axe, Hammer, Mace, Club, Bow, Staff, Wand, Chalice, Shield, Helm, Crown, Headband, Chestplate, Robe, Cloak, Gauntlets, Greaves, Boots, Ring, Quiver, Instrument.
+- **Equipment**: Card that boosts a Hero while equipped. Its subtype names the item: Sword, Dagger, Axe, Hammer, Mace, Club, Bow, Staff, Wand, Chalice, Shield, Helm, Crown, Headband, Chestplate, Robe, Cloak, Gauntlets, Greaves, Boots, Ring, Amulet, Quiver, Instrument.
 - **Type line**: Supertype - Type - Subtype, with dashes (Legendary - Equipment - Sword).
 - **Equipment region**: Where equipment is worn: Head, Chest, Arms, Hands, Legs, Feet, Accessory. One piece per region.
 - **One-Handed / Two-Handed**: How many hands a weapon or instrument uses. A Hero has two hands.

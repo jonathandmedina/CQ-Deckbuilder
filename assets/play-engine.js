@@ -240,12 +240,14 @@ function strOf(s,o,vs){
     if(o.name==="Bar-Bear Ian"&&enraged(s,o))v+=o.lvl>=3?4:2;
     /* Set 3 Hollow Blade {L3}: +2 Strength while it has a Sword equipped */if(o.name==="Hollow Blade"&&o.lvl>=3&&eqList(o).some(e=>def(e).sub==="Sword"))v+=2;
     /* Update 50 (Nov 23): with 5+ Defense (any source) it gets +2 Strength; {L3} +5 instead */if(o.name==="Radiant Sentinel"&&defOf(s,o)>=5)v+=o.lvl>=3?5:2;
+    /* Update 64: Scrap Brute gets +1 Strength for each equipment in all discard piles */if(o.name==="Scrap Brute")s.p.forEach(p2=>p2.disc.forEach(c=>{if((DB[c.id]||{}).type==="Equipment")v++}));
     if(o.cls==="Barbarian"&&o.fl.bannerRound===s.round)v+=2*(o.fl.bannerN||1); /* Nov 17: +2 per Brute's Banner */
     if(heroIs(o,"Barbarian"))pl.inv.forEach(x=>{if(!x.fd&&x.name==="Warrior's Pyre")v+=(x.ctr&&x.ctr.fury)||0});
     o.ench.forEach(e=>{if(e.name==="Weaken")v-=1});
     const op=P(s,oppOf(s,o.owner));if(op&&living(op).some(h=>h.name==="Whisper Knife"))v-=o.st.poison;
     if(op)v-=(op.pm.enemyStr||0);
     if(vs){if(o.name==="Venom Dancer"&&vs.st&&vs.st.poison>0)v+=o.lvl>=3?3:1; /* update 56: +1, {L3} +3 */
+    /* Update 64: Vigor Amulet: +2 Strength (upgraded +3) against an enemy Hero at level 1 or higher */eqList(o).forEach(e=>{if(e.name==="Vigor Amulet"&&vs.kind==="hero"&&(vs.lvl||0)>=1&&vs.owner!==o.owner)v+=isUp(s,e)?3:2});
 }
     (o.mods||[]).forEach(m=>{if(m.mulStr&&(m.until==null||m.until>=s.round))v*=m.mulStr});
     if(modHas(o,"zeroStr"))v=0;return Math.max(0,v)}

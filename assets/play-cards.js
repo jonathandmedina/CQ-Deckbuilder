@@ -153,15 +153,15 @@ def("Blunt Force",{t:[cls("Barbarian")],run(c){buff(c.t[0],{str:4})}});
 /* Blood Frenzy v2: losing 3 HP is an additional cost (Ritual Athame sees it); +3 STR until Dusk */
 def("Blood Frenzy",{t:[cls("Barbarian")],run(c){const b=c.t[0];if(!b)return;E.costHp(c.s,c.pid,b,3,"Blood Frenzy cost");if(!b.dead){buff(b,{str:3});log(c,`${b.name} gains +3 STR until end of turn.`)}}});
 def("Bind",{t:[t("hero","Hero to exhaust (Level 3)",null,{opt:true})],run(c){buff(c.actor,{str:1});const h=c.t[0];if(c.actor.lvl>=3&&h&&dfn(c,h)<str(c,c.actor))E.exhaust(c.s,c.pid,h)}});
-def("Battered",{t:[t("enemy","target enemy")],run(c){D(c,c.t[0],dstr(c,c.actor,c.t[0]));if(c.me.disc.some(x=>x.id==="Bruised"))st(c,c.t[0],"wound")}});
+def("Battered",{t:[t("enemy","target enemy")],run(c){if(c.actor&&c.me.disc.some(x=>x.id==="Bruised")){buff(c.actor,{str:1});log(c,`Bruised is in the discard pile: ${c.actor.name} gets +1 STR this turn.`)}D(c,c.t[0],dstr(c,c.actor,c.t[0]))}}); /* Update 64 */
 /* Nov 12, 2026: double this Hero's Strength (was Strength times the number of Barbarians) */
 def("Pummel",{t:[t("enemy","target enemy")],run(c){D(c,c.t[0],dstr(c,c.actor,c.t[0])*2);exMe(c)}});
 def("Awestruck",{t:[t("hero","Hero with less STR",(s,o,x)=>x.actor&&E.str(s,o)<E.str(s,x.actor))],run(c){st(c,c.t[0],"stun")}});
 def("Bloodthirst",{t:[EN],run(c){c.actor.ex=false;attack(c,c.actor,c.t[0],{after:"readyIfKill"})}});
 def("Unstoppable",{t:[EN],run(c){attack(c,c.actor,c.t[0],{noHidden:true})}});
-def("Beat Down",{run(c){buff(c.actor,{str:2});const tg=rand(c,enemies(c).filter(e=>!E.stealth(c.s,e)&&!E.noAttack(c.s,e)));attack(c,c.actor,tg,{after:"exhaustTarget"})}});
+def("Beat Down",{run(c){buff(c.actor,{str:3});const tg=rand(c,enemies(c).filter(e=>!E.stealth(c.s,e)&&!E.noAttack(c.s,e)));attack(c,c.actor,tg)}}); /* Update 64: +3, no exhaust rider */
 def("On the Job Training",{run(c){const tg=rand(c,enemies(c).filter(e=>!E.stealth(c.s,e)&&!E.noAttack(c.s,e)));attack(c,c.actor,tg,{after:"levelIfDmg"})}});
-def("Bruised",{run(c){c.actor.fl.bruisedRound=c.s.round}});
+def("Bruised",{run(c){if(c.actor){buff(c.actor,{str:1});log(c,`${c.actor.name} gets +1 STR this turn.`)}}}); /* Update 64 */
 def("Run It Back",{run(c){c.actor.fl.runBackRound=c.s.round;c.actor.fl.runBackUsed=false}});
 def("Second Wind",{t:[t("allyHero","Enraged Barbarian",(s,o)=>o.cls==="Barbarian"&&E.enraged(s,o))],run(c){const h=c.t[0];if(!h)return;h.ex=false;h.fl.loseCtrlRound=c.s.round;log(c,`${h.name} readies. Its Health Points can't be reduced below 1 this turn.`)}}); /* Update 63 */
 def("War Chant",{run(c){const bs=living(c.me).filter(h=>h.cls==="Barbarian"&&h.lvl>=1);c.me.aura+=bs.length;bs.forEach(h=>h.fl.noAuraRound=c.s.round+1);log(c,`${c.me.name} gains ${bs.length} Aura.`)}});
@@ -332,7 +332,7 @@ def("Humble",{t:[t("any","Hero or summon")],run(c){buff(c.t[0],{zeroStr:1})}});
 def("Enfeeble",{t:[t("any","Hero or summon")],run(c){buff(c.t[0],{zeroDef:1})}});
 def("Disarm",{t:[EQ],run(c){if(c.t[0])E.unequip(c.s,c.t[0])}});
 /* Update 40 (Nov 19, 2026): Brutality's Choice (Barbarian) and Vonugutt's Choice (Mage) */
-def("Brutality's Choice",M(2,[{label:"This Hero gains +2 Strength this turn",run:c=>{if(c.actor){buff(c.actor,{str:2});log(c,`${c.actor.name} gains +2 STR this turn.`)}}},{label:"Destroy target equipment",t:[EQ],run:c=>{if(c.t[0])destroy(c,c.t[0])}},{label:"The next time this Hero deals damage, Wound that enemy twice",run:c=>{if(c.actor){c.actor.fl.brutalWound=true;log(c,`The next time ${c.actor.name} deals damage, that enemy is Wounded twice.`)}}}]));
+def("Brutality's Choice",M(2,[{label:"This Hero gains +2 Strength this turn",run:c=>{if(c.actor){buff(c.actor,{str:2});log(c,`${c.actor.name} gains +2 STR this turn.`)}}},{label:"Destroy target equipment",t:[EQ],run:c=>{if(c.t[0])destroy(c,c.t[0])}},{label:"You may equip target equipment from your inventory to this hero without paying its Aura cost",t:[t("anyEquip","equipment in your inventory",(s,o,ctx)=>{const f=E.find(s,o.uid);return !!f&&f.zone==="inv"&&(!ctx||!ctx.actor||f.pid===ctx.actor.owner)},{opt:true})],run:c=>{const e=c.t[0],h=c.actor;if(!e||!h)return;if(!E.canUseEq(c.s,h,e))return log(c,`${h.name} can't use ${e.name}.`);const k=c.me.inv.indexOf(e);if(k<0)return;c.me.inv.splice(k,1);E.equipTo(c.s,h,e)}}])); /* Update 64: third option equips from inventory */
 def("Vonugutt's Choice",M(2,[{label:"Conjure a Spell Damage Pillar",run:c=>pillar(c,"Spell Damage Pillar")},{label:"Burn any target twice",t:[ANY],run:c=>st(c,c.t[0],"burn",2)},{label:"Stun any target",t:[ANY],run:c=>st(c,c.t[0],"stun",1)}]));
 def("Shatter",{t:[EQ],run(c){destroy(c,c.t[0])}});
 def("Disenchant",{t:[t("ench","enchantment")],run(c){destroy(c,c.t[0])}});
@@ -488,7 +488,8 @@ def("Blood Price",{x:{label:"X (HP the Barbarian loses)",max:(s,pid)=>Math.max(0
   run(c){const b=c.actor;if(!b)return;const n=Math.max(0,Math.min(c.x||0,E.hp(c.s,b)-1));if(!n){log(c,"Blood Price: X is 0.");return} /* Update 40: this Barbarian (the Hero playing it); no longer readies */
     E.costHp(c.s,c.pid,b,n,"Blood Price");buff(b,{str:n});log(c,`${b.name} gains +${n} STR this turn.`)}});
 def("Scrap Metal",{run(c){c.actor.fl.scrapRound=c.s.round;log(c,`This turn, whenever ${c.actor.name} damages an enemy Hero, destroy one of its equipment.`)}});
-def("Smash and Grab",{t:[t("item","item to destroy",(s,o,x)=>o.kind!=="card"||x.actor.lvl>=3||(!o.fd&&(parseInt((E.DB[o.id]||{}).cost,10)||0)<=2),{opt:true}),t("item","second item to destroy",(s,o,x)=>o.kind!=="card"||x.actor.lvl>=3||(!o.fd&&(parseInt((E.DB[o.id]||{}).cost,10)||0)<=2),{opt:true,distinct:true})],
+/* Update 64: Smash and Grab renamed Gleeful Destruction; destroys equipment that costs 3 or less ({L3} any equipment) */
+def("Gleeful Destruction",{t:[t("equip","equipment to destroy",(s,o,x)=>x.actor.lvl>=3||(parseInt((E.DB[o.id]||{}).cost,10)||0)<=3,{opt:true}),t("equip","second equipment to destroy",(s,o,x)=>x.actor.lvl>=3||(parseInt((E.DB[o.id]||{}).cost,10)||0)<=3,{opt:true,distinct:true})],
   run(c){c.t.filter(Boolean).forEach(o=>{destroy(c,o);E.trophy(c.s,c.actor.uid)});exMe(c)}});
 hid("Die Swinging","dying",(s,pid,tr)=>{const f=E.find(s,tr.hero);return f&&f.pid===pid&&E.heroIs(f.o,"Barbarian")},c=>{const h=E.find(c.s,c.trig.hero).o;
   const cs=E.candidates(c.s,c.pid,{k:"enemy"},{attack:true,actor:h}).map(u=>E.resolveTarget(c.s,u)).filter(Boolean);

@@ -25,10 +25,10 @@ const RAW_CARDS=[
 [2, "Awestruck", "0", "", "Tactic", "", "Barbarian", "Stun target hero with less Strength than this hero.", 3],
 [2, "Balanced Choice", "3", "", "Tactic", "", "Monk", "Choose two:\n- Scry 2.\n- Target hero gets +2 Strength until end of turn.\n- This hero meditates.", 1],
 [2, "\"Ballad of Blades\"", "2", "", "Song", "", "Bard", "Another target ally gets +2 Strength until end of turn. If you played another song this turn, it gets +3 Strength instead.", 3],
-[2, "Battered", "3", "", "Tactic", "", "Barbarian", "Deal damage equal to this hero's Strength to target enemy. If \"Bruised\" is in your discard pile, you may wound it.", 4],
+[2, "Battered", "3", "", "Tactic", "", "Barbarian", "If \"Bruised\" is in your discard pile, this hero gets +1 Strength until end of turn. Deal damage equal to this hero's Strength to target enemy.", 5],
 [1, "Xakro's War Horn", "4", "Legendary", "Item", "", "Barbarian", "Whenever a Barbarian attacks, you may discard a card at random. If you do, Barbarians get +X Strength until end of turn, where X is the discarded card's Aura cost.", 4],
 [2, "Bear Trap", "0", "Hidden", "Item", "Trap", "Ranger", "2{A}: When an enemy attacks, deal 3 damage to it.", 3],
-[2, "Beat Down", "2", "", "Tactic", "", "Barbarian", "This hero gets +2 Strength until end of turn, then attacks a random enemy. Exhaust that enemy.", 1],
+[2, "Beat Down", "2", "", "Tactic", "", "Barbarian", "This hero gets +3 Strength until end of turn, then attacks a random enemy.", 2],
 [2, "Bewilder", "2", "", "Spell", "", "Warlock", "Target player reveals their hand. You may choose a card from it and discard it.", 1],
 [2, "Blademaster's Choice", "3", "", "Tactic", "", "Rogue", "Choose two:\n- Steal 2 gold.\n- Target Rogue gets +2 Strength until end of turn.\n- Target Rogue gains stealth until end of turn.", 2],
 [2, "Block Progress", "1", "", "Tactic", "", "Generic", "Target hero can't level up until end of turn.", 1],
@@ -40,8 +40,8 @@ const RAW_CARDS=[
 [2, "Blunt Force", "4", "", "Tactic", "", "Barbarian", "Target Barbarian gets +4 Strength until end of turn.", 3],
 [2, "Boost Ritual", "2", "", "Spell", "", "Mage", "Conjure a Spell Damage Pillar. Exhaust this hero.", 1],
 [2, "Breath", "0", "", "Tactic", "Combo", "Monk", "Scry 1. Combo.", 1],
-[2, "Brutality's Choice", "3", "", "Tactic", "", "Barbarian", "Choose two:\n- This hero gets +2 Strength until end of turn.\n- Destroy target equipment.\n- The next time this hero deals damage, wound that enemy twice.", 1],
-[2, "Bruised", "1", "", "Tactic", "", "Barbarian", "Whenever this hero deals damage to an enemy this turn, wound it.", 3],
+[2, "Brutality's Choice", "3", "", "Tactic", "", "Barbarian", "Choose two:\n- This hero gets +2 Strength until end of turn.\n- Destroy target equipment.\n- You may equip target equipment from your inventory to this hero without paying its Aura cost.", 2],
+[2, "Bruised", "0", "", "Tactic", "", "Barbarian", "This hero gets +1 Strength until end of turn.", 4],
 [2, "Brute's Banner", "2", "", "Item", "Relic", "Barbarian", "At dawn, your Barbarian with the highest Strength gets +2 Strength until end of turn. If there's a tie, you choose.", 2],
 [2, "Bullseye", "1", "", "Tactic", "", "Ranger", "The next arrow you activate this turn ignores Defense.", 1],
 [2, "Burden", "4", "", "Enchantment", "Curse", "Warlock", "Enchant target hero. Whenever enchanted hero plays a card, activates an ability or attacks, fatigue it.", 2],
@@ -200,7 +200,7 @@ const RAW_CARDS=[
 [2, "Sleep", "2", "", "Spell", "", "Mage", "Exhaust target hero.", 1],
 [2, "Sleeping Potion", "0", "", "Item", "Consumable", "Generic", "2{A}, Exhaust a hero you control, Exile: Exhaust target hero.", 2],
 [2, "Slow Down", "4", "", "Enchantment", "Curse", "Warlock", "Enchant target hero. Cards enchanted hero plays and abilities it activates cost 1 more Aura.", 1],
-[2, "Smash and Grab", "4", "", "Tactic", "", "Barbarian", "Destroy up to two target items that each cost 2 or less. Exhaust this hero.\n{L3} Instead, destroy up to two target items. Exhaust this hero.", 3],
+[2, "Gleeful Destruction", "3", "", "Tactic", "", "Barbarian", "Destroy up to two target equipment that each cost 3 or less. Exhaust this hero.\n{L3} Instead, destroy up to two target equipment. Exhaust this hero.", 4],
 [2, "Smash to Smithereens", "4", "", "Tactic", "", "Generic", "Destroy all pillars. Exhaust this hero.", 1],
 [2, "Smoke Bomb", "0", "", "Item", "Consumable", "Generic", "1{A}, Exile: Target hero gains stealth until end of turn.", 2],
 [2, "Smoke Trail Arrow", "0", "", "Item", "Arrow", "Ranger", "1{A}: Deal 3 damage to target enemy. Prevent all damage from the next source that would target a hero in your party.", 3],
@@ -238,7 +238,7 @@ const RAW_CARDS=[
 [2, "Toxic Cloud", "3", "", "Tactic", "", "Rogue", "Poison each enemy.", 3],
 [1, "Tri-Shot", "2", "Legendary", "Item", "Arrow", "Ranger", "4{A}: Deal 5 damage to the first hero, 3 damage to the second hero and 1 damage to the third hero in target opposing party. This damage ignores Defense.", 2],
 [2, "Twin Bolt", "3", "", "Spell", "", "Mage", "Deal 2 Lightning damage to each of two different targets.", 1],
-[2, "Trophy Rack", "4", "", "Item", "Relic", "Barbarian", "Whenever a Barbarian you control destroys an item or equipment, put a trophy counter on Trophy Rack (max 3). Barbarians you control get +1 Strength for each trophy counter.", 2],
+[2, "Trophy Rack", "3", "", "Item", "Relic", "Barbarian", "Whenever a Barbarian you control destroys an item or equipment, put a trophy counter on Trophy Rack (max 3). Barbarians you control get +1 Strength for each trophy counter.", 3],
 [2, "Unburden", "2", "", "Tactic", "", "Paladin", "This hero loses all its Defense and gets that much Strength until end of turn.", 1],
 [2, "Undeniable Performance", "2", "", "Tactic", "", "Bard", "Tips you get this turn come out of an opposing party's gold. Echo.", 1],
 [2, "\"Understanding\"", "0", "", "Song", "", "Bard", "Scry 3. Harmonize 1: Draw a card.", 1],
@@ -403,6 +403,7 @@ const RAW_HEROES=[
 /* Set 2 (Artificer, Nov 12, 2026): only shown to accounts with Set 2 access (SET2_CARDS) */
 ["Deeg Farsight", "Ranger", "0", "1", "1", "16", "When this hero has a Bow equipped, he may activate an arrow from your hand instead of your inventory by paying 1 more Aura.", 2],
 ["Jess Naturecaller", "Druid", "0", "0", "2", "16", "{L3} When this hero reaches level 3, summon two 2/2 Wolves.\n{L6} When this hero reaches level 6, summon two 2/2 Wolves.", 2],
+["Scrap Brute", "Barbarian", "0", "0", "1", "15", "This hero gets +1 Strength for each equipment in all discard piles.", 1],
 ["Wren Partsfinder", "Artificer", "0", "1", "2", "15", "Exhaust: Look at the top 3 cards of your library. You may put an item from among them into your hand. Put the rest on the bottom of your library.\n{L3} Exhaust: Search your library for an item, put it into your hand, then shuffle your library.", 4],
 ["Material Bender", "Artificer", "0", "1", "2", "15", "Double the first ability of an item this hero plays or activates each turn. (It resolves twice. Pay its costs once.)", 4],
 ["Val Craftsmith", "Artificer", "0", "1", "2", "15", "Once each turn, when this hero crafts, one of the ingredients may be any item in your inventory.", 3],
@@ -447,6 +448,7 @@ const RAW_EQUIP=[
 ["Leg Armor of Riverstead", "", "Greaves", "Generic", "Equipped hero gets +1 Defense.", "2", "Legs", "0", "1", 4],
 ["Long Dagger", "", "Dagger", "Rogue", "Equipped hero gets +2 Strength.", "2", "One-Handed", "2", "0", 3],
 ["Viper Fang Dagger", "", "Dagger", "Rogue", "Equipped hero gets +1 Strength.", "1", "One-Handed", "1", "0", 1],
+["Vigor Amulet", "", "Amulet", "Barbarian", "If the defending enemy is level 1 or higher, this hero gets +2 Strength.", "2", "Accessory", "0", "0", 1],
 ["Long Sword", "", "Sword", "Generic", "Equipped hero gets +3 Strength.", "3", "Two-Handed", "3", "0", 6],
 ["Longbow", "", "Bow", "Ranger", "Equipped hero gets +1 Defense. Arrows it activates deal +1 damage.", "3", "Two-Handed", "0", "1", 4],
 ["Mace of Dawn", "", "Mace", "Cleric", "Equipped hero gets +1 Strength. Whenever it attacks, heal any target for 1 Health Point.", "2", "One-Handed", "1", "0", 3],
@@ -526,7 +528,7 @@ const RAW_TOKENS=[
 const TOKEN_SOURCES={"Revenant King": [["Revenant King", 1]], "Frost Kat Recipe": [["Frost Kat", 1]], "Time Kat Recipe": [["Time Kat", 1]], "Flame Kat Recipe": [["Flame Kat", 1]], "Z Recipe": [["Z", 1]], "Heartwood Seed": [["Sapling", 1]], "Mocking Doll": [["Doll", 1]], "Conscript": [["Soldier", 1]], "Noble Choice": [["Soldier", 1]], "Rally the Troops": [["Soldier", 2]], "Beast": [["Beast", 1]], "Out of the Woods": [["Beast", 1]], "Heavy Beast": [["Heavy Beast", 1]], "Elk of the Woods": [["Woods Beast", 1]], "Elk": [["Elk", 1]], "Nature's Choice": [["Elk", 1]], "Wolves": [["Wolf", 2]], "Call to Companions": [["Wolf", 3]], "Rootfolk": [["Rootfolk", 1]], "Great Rootfolk": [["Great Rootfolk", 1]], "Lesser Elemental": [["Elemental", 1]], "Greater Elemental": [["Greater Elemental", 1]], "Aurawing": [["Aurawing Familiar", 1]], "Drawwing": [["Drawwing Familiar", 1]], "Spore Calling": [["Spore", 1]], "Warden of the Woods": [["Squirrel", 3]], "Verdant Sage": [["Spectral Elk", 1]], "Sword of Eliazar": [["Eliazar", 1]], "Boost Ritual": [["Spell Damage Pillar", 1]], "Volt Jab": [["Spell Damage Pillar", 1]], "Lightning Lance": [["Spell Damage Pillar", 1]], "Lightning Rod": [["Spell Damage Pillar", 2]], "Ritual of Power": [["Spell Damage Pillar", 3]], "Dark Insight": [["Pain Pillar", 1]], "Ritual of Pain": [["Pain Pillar", 1]], "Splitting Ritual": [["Spell Damage Pillar", 1], ["Pain Pillar", 1]], "Doubling Ritual": [["Spell Damage Pillar", 2], ["Pain Pillar", 2]], "Clockwork Pair": [["Construct", 2]], "Iron Guardians": [["Construct", 2]], "Raise Revenant": [["Revenant", 1]], "Restless Dead": [["Revenant", 2]], "Grave Tide": [["Revenant", 5]], "Grave Whispers": [["Revenant", 1]], "Rise from the Grave": [["Revenant", 3]], "Grave Caller's Wand": [["Revenant", 2]], "From Darkness": [["Abomination", 1]], "Cursed Urn": [["Remains", 2]]};
 
 /* Renamed cards: old name -> new name. Saved decks, share links, imports and saved games use this to find the card. */
-const CARD_RENAMES={"Siphon Life":"Draw Life","Farewell":"Catastrophe","Bloodhowl":"Bar-Bear Ian","Curse of Exhaustion":"Exhausting Wave","Sure Fire Choice":"Deeg's Choice","Nature's Choice":"Jess' Choice","Heavy Bow":"Deeg's Heavy Bow","Necromancer D":"Xlek Grave Robber","Gold Bar":"Gold Ingot","Platinum Bar":"Platinum Ingot","Silver Bar":"Silver Ingot","Wild Defense":"Shield Wall","Hammer":"Hammer of Ruin","Wolf":"Wolves","Cloak of Shadow":"Cloak of Protection","Resistance Shield":"Chains of Darkness","Sphere of Resistance":"Sphere of Hindrance","Battle Horn":"Xakro's War Horn","Phoenix Down":"Feather of Zaawa","Necromancer A":"Gravecaller","Necromancer B":"Jorkev, the Pillager","Necromancer C":"Filth Scavenger","Artificer A":"Wren Partsfinder","Artificer B":"Material Bender","Artificer C":"Val Craftsmith","Artificer D":"Gadget Commander","Artificer E":"Cy the Builder"};
+const CARD_RENAMES={"Smash and Grab":"Gleeful Destruction","Siphon Life":"Draw Life","Farewell":"Catastrophe","Bloodhowl":"Bar-Bear Ian","Curse of Exhaustion":"Exhausting Wave","Sure Fire Choice":"Deeg's Choice","Nature's Choice":"Jess' Choice","Heavy Bow":"Deeg's Heavy Bow","Necromancer D":"Xlek Grave Robber","Gold Bar":"Gold Ingot","Platinum Bar":"Platinum Ingot","Silver Bar":"Silver Ingot","Wild Defense":"Shield Wall","Hammer":"Hammer of Ruin","Wolf":"Wolves","Cloak of Shadow":"Cloak of Protection","Resistance Shield":"Chains of Darkness","Sphere of Resistance":"Sphere of Hindrance","Battle Horn":"Xakro's War Horn","Phoenix Down":"Feather of Zaawa","Necromancer A":"Gravecaller","Necromancer B":"Jorkev, the Pillager","Necromancer C":"Filth Scavenger","Artificer A":"Wren Partsfinder","Artificer B":"Material Bender","Artificer C":"Val Craftsmith","Artificer D":"Gadget Commander","Artificer E":"Cy the Builder"};
 
 /* Deprecated cards: removed from play, kept for the record and so old saved games still load. Same row format as RAW_CARDS.
    Decks that contain one are flagged as not legal; they don't appear in the card list, deck builder or prints. */
@@ -624,6 +626,7 @@ const EQUIP_UPGRADES={
 "Ritual Athame": [3, "Equipped hero gets +1 Strength. Once per turn, when you lose Health Points to pay a cost, target enemy loses 2 Health Points.", 1, 0],
 "Shillelagh": [3, "Equipped hero gets +2 Strength. Exhaust a summon you control: This hero gets +1 Strength until end of turn.", 2, 0],
 "Sword of Riverstead": [4, "Equipped hero gets +3 Strength and piercing 1.", 3, 0],
+"Vigor Amulet": [4, "If the defending enemy is level 1 or higher, this hero gets +3 Strength.", 0, 0],
 "Viper Fang Dagger": [4, "Equipped hero gets +2 Strength and has poisonous 1.", 2, 0],
 "Long Dagger": [4, "Equipped hero gets +3 Strength and piercing 1.", 3, 0],
 "Feather Blade": [4, "Equipped hero gets +2 Strength.", 2, 0],

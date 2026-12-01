@@ -41,8 +41,8 @@ ok(E.DB["h:Grave Lancer"].hp===17&&E.DB["h:Eliazar the Fallen"].hp===15,"Health 
  E.act(s,0,{type:"attack",att:gl.uid,targets:[v.uid]});drain(s);ok(hp0-E.hp(s,v)<E.str(s,gl),"below Level 3, Defense still applies");}
 /* 8. Hollow Blade: Swords cost 1 less; {L3} +2 Strength with a Sword */
 {const s=mk(DK,FOES);const hb=H(s,0,"Hollow Blade");const e=E.eqObjFromCard(s,0,{uid:"sw1",id:"Long Sword",owner:0});
- ok(E.eqCost(s,hb,e)===2,"Long Sword costs 2 for Hollow Blade");const s0=E.str(s,hb);E.equipTo(s,hb,e);ok(E.str(s,hb)===s0+3,"no bonus below Level 3");hb.lvl=3;ok(E.str(s,hb)===s0+5,"Level 3: +2 Strength with a Sword");
- const gl=H(s,0,"Grave Lancer");ok(E.eqCost(s,gl,E.eqObjFromCard(s,0,{uid:"sw2",id:"Long Sword",owner:0}))===3,"other Heroes pay full price");}
+ ok(E.eqCost(s,hb,e)===3,"Long Sword costs 3 for Hollow Blade (4 since Update 67)");const s0=E.str(s,hb);E.equipTo(s,hb,e);ok(E.str(s,hb)===s0+3,"no bonus below Level 3");hb.lvl=3;ok(E.str(s,hb)===s0+5,"Level 3: +2 Strength with a Sword");
+ const gl=H(s,0,"Grave Lancer");ok(E.eqCost(s,gl,E.eqObjFromCard(s,0,{uid:"sw2",id:"Long Sword",owner:0}))===4,"other Heroes pay full price");}
 /* 9. Soul Harvester: levels up when any Hero dies; {L6} readies on a kill */
 {const s=mk(DK,FOES);const sh=H(s,0,"Soul Harvester");E.damage(s,{name:"Fireball"},H(s,1,"Dark Fang"),99,{card:true});ok(sh.lvl===1,"levels up when an enemy dies");
  E.damage(s,{name:"Fireball"},H(s,0,"Grave Lancer"),99,{card:true});ok(sh.lvl===2,"levels up when an ally dies");}

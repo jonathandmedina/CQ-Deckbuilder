@@ -7,7 +7,7 @@ vm.runInContext(["cards-data.js","play-engine.js","play-cards.js","play-ai.js"].
 const E=ctx.CQE;let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log("FAIL:",m)}};
 const C=n=>ctx.RAW_CARDS.find(r=>r[1]===n),H=n=>ctx.RAW_HEROES.find(r=>r[0]===n),Q=n=>ctx.RAW_EQUIP.find(r=>r[0]===n);
 ok(C("Doubling Ritual")[2]==="5"&&C("Doubling Ritual")[8]===2,"Doubling Ritual 5 Aura v2");
-ok(Q("Poison-Tipped Dagger")[5]==="3"&&Q("Poison-Tipped Dagger")[9]===6,"Poison-Tipped Dagger 3 Aura v6");
+ok(Q("Poison-Tipped Dagger")[5]==="3"&&Q("Poison-Tipped Dagger")[9]===7,"Poison-Tipped Dagger 3 Aura v7");
 ok(!C("Siphon Life")&&C("Draw Life")&&ctx.REN["Siphon Life"]==="Draw Life","Siphon Life renamed Draw Life");
 ok(!ctx.RAW_CARDS.some(r=>r[5]==="Curse"&&/Attach to|that hero/i.test(r[7])),"curses use Enchant / enchanted hero");
 ok(/^\{L3\} Fatigue:.*once per turn\.$/.test(H("Rage Brute")[6]),"Rage Brute text");ok(/\{L3\} Remove 3 status counters instead\./.test(H("Sanctifier")[6]),"Sanctifier text");

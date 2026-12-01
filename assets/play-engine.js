@@ -280,7 +280,7 @@ function stealth(s,o){if(o.kind==="summon")return!!o.stealth||modHas(o,"stealth"
 function cardProof(s,o,enemy){return o.kind==="hero"&&(eqList(o).some(e=>(e.name==="Cloak of Protection"||e.name==="Cloak of Shadow")&&(!isUp(s,e)||enemy!==false))||modHas(o,"untarget"))}
 function poisonous(s,h,dealt){if(!h||h.kind!=="hero")return 0;let n=0; /* update 23: every instance of Poisonous triggers separately (they add up) */
   if(h.name==="Dark Fang")n+=h.lvl>=3?(dealt||0):1;
-  eqList(h).forEach(e=>{if(e.name==="Viper Fang Dagger"&&isUp(s,e))n+=1; /* Update 63: the upgraded side has Poisonous 1 */if(e.x&&e.x.poison)n+=1;if(e.name==="Poison-Tipped Dagger")n+=isUp(s,e)?3:2});
+  eqList(h).forEach(e=>{if(e.name==="Viper Fang Dagger"&&isUp(s,e))n+=1; /* Update 63: the upgraded side has Poisonous 1 */if(e.x&&e.x.poison)n+=1;if(e.name==="Poison-Tipped Dagger")n+=isUp(s,e)?2:1 /* Update 67 */});
   if(h.cls==="Rogue"&&P(s,h.owner).pm.poisonous)n+=1;return n}
 function lifelink(s,h){return h.kind==="hero"&&((h.name==="Radiant Oracle"&&h.lvl>=3)||hasEqN(h,"Ring of Radiance")||modHas(h,"lifelink"))}
 /* Guard from one piece of equipment (upgraded Knight's Sword: Guard 2). before=true: the value before its upgrade */
@@ -485,7 +485,7 @@ function damage(s,src,tgt,amt,o){o=o||{};if(!tgt||tgt.dead)return 0;
       /* Set 2 The Archfrost: any damage this Hero deals to an enemy Stuns it; The Archflame: its attacks Burn the enemy three times */
       if(dealt>0&&tgt.st&&!sameTeam(s,ctrl(s,tgt),src.owner)){eqList(src).filter(e=>e.name==="The Archfrost").forEach(()=>{log(s,`The Archfrost: ${tgt.name} is Stunned.`);addStatus(s,tgt,"stun",1)});
         if(o.combat)eqList(src).filter(e=>e.name==="The Archflame").forEach(()=>{log(s,`The Archflame: ${tgt.name} is Burned three times.`);addStatus(s,tgt,"burn",3)})}
-      if(o.combat&&dealt>0&&(hasEqN(src,"Hammer of Ruin")||hasEqN(src,"Hammer"))){const dp=P(s,ctrl(s,tgt));let it=dp.inv.find(x=>!x.fd&&x.kind!=="equip");
+      if(o.combat&&dealt>0&&(hasEqN(src,"Hammer of Ruin")||hasEqN(src,"Hammer"))){const dp=P(s,ctrl(s,tgt));/* Update 67: the front side destroys a piece of equipment (equipped or in inventory; the most expensive) */let it=[...living(dp).flatMap(h=>eqList(h)),...dp.inv.filter(x=>!x.fd&&x.kind==="equip")].sort((a,b)=>num(def(b).cost||b.cost)-num(def(a).cost||a.cost))[0]||null;
         /* upgraded Hammer of Ruin: an item or a piece of equipment (picks the most expensive) */
         if(hasUpN(s,src,"Hammer of Ruin")){const c=[...dp.inv.filter(x=>!x.fd&&x.kind!=="doll"),...living(dp).flatMap(h=>eqList(h))];c.sort((a,b)=>num(def(b).cost||b.cost)-num(def(a).cost||a.cost));it=c[0]||null}
         if(it){if(it.kind==="equip")log(s,`Hammer of Ruin destroys ${it.name}.`);destroyObj(s,it);trophy(s,src.uid)}}

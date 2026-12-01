@@ -9,7 +9,7 @@
   "seed": 7037,
   "winner": 1,
   "round": 33,
-  "logHash": "aa22e6802c7914ca2fef778598934a9c9928ad98acf4ad4c7949bcd9ac4064a3"
+  "logHash": "48763ae3e3500c0051e88754b1a295f707a66dd22b62d547663fc03859c3dce9"
  },
  {
   "seed": 7074,
@@ -27,7 +27,7 @@
   "seed": 7148,
   "winner": 0,
   "round": 33,
-  "logHash": "b08946d65e180e724aba8825decb6a145e80e695187fad78f4601e4edf6891a2"
+  "logHash": "4f37f29ba4403de4d8d0366b15cd119bea7109c65db945d93a4df95d5d9482d8"
  },
  {
   "seed": 7185,
@@ -38,8 +38,8 @@
  {
   "seed": 7222,
   "winner": 1,
-  "round": 13,
-  "logHash": "dbce45c900187511e0113963454e3575fc49db0c294c7b31216c4a4738827fc1"
+  "round": 14,
+  "logHash": "07358ad9d7330b7ea2120c9cb87f74f7004f0e492fbe846e6f2dff27e17d43e4"
  },
  {
   "seed": 7259,
@@ -56,8 +56,8 @@
  {
   "seed": 7333,
   "winner": 0,
-  "round": 7,
-  "logHash": "a4d4f17f6805a4bdfd46e6217592d8b8b74f456d70ec54b6d82cc2f551f87e23"
+  "round": 11,
+  "logHash": "9afa97489359dc225ea2d936cf8e31007c6c261fc313a0898c77facf3aafbb0a"
  },
  {
   "seed": 7370,
@@ -69,7 +69,7 @@
   "seed": 7407,
   "winner": 1,
   "round": 10,
-  "logHash": "e26cafbeb6d3dc8c8e5abd8c9007149cc5403fdfde06aaf342d5c8dfdf664173"
+  "logHash": "cabb1f22abcf77f6f5fa6c43196010574a02d6e6180071877dc52ec8c0605e17"
  },
  {
   "seed": 7444,
@@ -99,7 +99,7 @@
   "seed": 7592,
   "winner": 1,
   "round": 14,
-  "logHash": "72b6ef153946810284888623cee87b9ac3880dbee8082e74308eb14b85293d07"
+  "logHash": "8864aafa13eae7dbae4eed2f2f48940033fc47e22b82d8e3509c477d20f90982"
  },
  {
   "seed": 7629,
@@ -128,8 +128,8 @@
  {
   "seed": 7777,
   "winner": 1,
-  "round": 14,
-  "logHash": "53b9c6d54aa42a795aa15fb568e1111d3e35d93d02da9e6f881df855c10dd40a"
+  "round": 12,
+  "logHash": "e94a6f3b7903257f2b910e87239cf30c3f650bf178df443a548c2e6389591b93"
  },
  {
   "seed": 7814,
@@ -147,7 +147,7 @@
   "seed": 7888,
   "winner": 1,
   "round": 10,
-  "logHash": "2fdd497108c940dbae87d66cd6372f86f531aa9fe7e2a21eba421f825f002375"
+  "logHash": "418614f4f4820ec2bae6795f3853670f1a9e63dd9cff1269f0f1aeade296c6c6"
  },
  {
   "seed": 7925,
@@ -158,8 +158,8 @@
  {
   "seed": 7962,
   "winner": 0,
-  "round": 17,
-  "logHash": "361e9b544608bbcabe372466a12c85b986342f94db668530bcebdb875b96fde8"
+  "round": 19,
+  "logHash": "78e64064727b19b5fbcaf805f7476cf231cc6e6be7d464f7187353d2e873df04"
  },
  {
   "seed": 7999,
@@ -206,8 +206,8 @@
  {
   "seed": 8258,
   "winner": 0,
-  "round": 10,
-  "logHash": "120a76f6aa5b7fa8af586a78731bd497bf7b070526117a4babda055972fc089d"
+  "round": 8,
+  "logHash": "7bc2cfdd4e161f7e74968840642a2647f500dd3ee880180de40fb96d261c491a"
  },
  {
   "seed": 8295,
@@ -237,6 +237,6 @@
   "seed": 8443,
   "winner": 0,
   "round": 12,
-  "logHash": "1af6f8178d619703f999fbc41c4f3f0b021730289d18366687a88e9ae60f72a1"
+  "logHash": "3cdb584ffdf4521588e994a78b0256215ba11f395bc6aafaac90af4e70483bee"
  }
 ]

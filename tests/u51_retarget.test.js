@@ -17,7 +17,7 @@ const want={"Lightning Bolt":["target enemy.",2],"Flame Bolt":["target enemy and
   "Snare":["When an enemy attacks",2],"Spike Pit":["When an enemy attacks",4],"Bear Trap":["When an enemy attacks",3],"Hail":["Deal 1 Ice damage to each enemy.",4]};
 for(const n in want){const r=row(n);ok(r&&r[7].includes(want[n][0])&&r[8]===want[n][1],n+" text/version: "+(r&&r[7])+" v"+(r&&r[8]));ok(r&&!/target hero|enemy hero/i.test(r[7]),n+": no Hero-only wording left")}
 const sd=ctx.__RE.find(r=>r[0]==="Staff of Doom");ok(sd[4].includes("target enemy loses")&&sd[9]===3,"Staff of Doom v3");ok(ctx.__EU["Staff of Doom"][1].includes("target enemy loses"),"Staff of Doom upgrade text");
-const vr=ctx.__RH.find(r=>r[0]==="Dr. Vonugutt");ok(/a hero or an enemy/.test(vr[6])&&/target enemy/.test(vr[6])&&vr[7]===5&&/^1\{A\}, Exhaust/.test(vr[6]),"Dr. Vonugutt v5 (Update 61: 1 Aura)");
+const vr=ctx.__RH.find(r=>r[0]==="Dr. Vonugutt");ok(/a hero or an enemy/.test(vr[6])&&/target enemy/.test(vr[6])&&vr[7]===6&&/^1\{A\}, Exhaust/.test(vr[6]),"Dr. Vonugutt v6 (Update 61: 1 Aura; Update 62: 16 HP)");
 /* targeting: enemies only, summons included */
 {const s=game(3);const sum=E.makeSummon(s,1,"Wolf",true),mineS=E.makeSummon(s,0,"Wolf",true);
  for(const n of ["Lightning Bolt","Battered","Pummel","Sonic Recall","Draw Life","Mark of Doom","False Cure"]){const c=E.candidates(s,0,slot(n),{actor:s.p[0].heroes[0],card:E.DB[n]});

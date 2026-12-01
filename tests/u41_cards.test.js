@@ -13,7 +13,7 @@ const hand=(s,pid,id)=>{const c={uid:uid(),id,owner:pid};s.p[pid].hand.push(c);r
 const row=n=>ctx.RAW_CARDS.find(r=>r[1]===n);
 ok(/summon or Construct with 3 or less Health Points/.test(row("Snuff Out")[7])&&row("Snuff Out")[8]===2,"Snuff Out text and v2");
 ok(row("Feather of Zaawa")&&!row("Phoenix Down")&&ctx.REN["Phoenix Down"]==="Feather of Zaawa"&&row("Feather of Zaawa")[3]==="Legendary"&&row("Feather of Zaawa")[5]==="Consumable","Phoenix Down is now Feather of Zaawa");
-ok(row("Xakro's War Horn")[3]==="Legendary"&&row("Xakro's War Horn")[0]===1&&row("Xakro's War Horn")[8]===3,"Xakro's War Horn is Legendary (1 copy, v3)");
+ok(row("Xakro's War Horn")[3]==="Legendary"&&row("Xakro's War Horn")[0]===1&&row("Xakro's War Horn")[8]===4&&row("Xakro's War Horn")[2]==="4","Xakro's War Horn is Legendary (1 copy, v4, 4 Aura after Update 62)");
 ["Disarm","Ice Bath","Pitfall"].forEach(n=>ok(!row(n)&&ctx.DEP.some(r=>r[1]===n)&&D[n]&&D[n].dep,n+" is deprecated (kept in the engine DB)"));
 /* every Legendary card has art (the legendary gem is baked into each image) */
 const ak=n=>n.replace(/[^A-Za-z0-9]/g,"_");

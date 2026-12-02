@@ -826,8 +826,9 @@ async function maybeRecord(){const s=U.s,m=U.meta;if(!s||s.trials)return; /* Tri
   const sides=m.mode==="ai"?[0]:[0,1];const rows=[];
   /* Nov 23: a deck that was legal when the game started is recorded even if a later update made it illegal (deprecated or renamed cards) */
   for(const side of sides){const d=m.decks[side];if(!d||!Array.isArray(d.heroes)||d.heroes.length!==3)continue;
+    /* Dec 2: every row names its user_id. With one row saying user_id:null, the insert sent null for the host's row too, so hosted online games since Nov 10 had no account and missed the Leaderboard. */
     /* online: the guest's row is saved without an account; the guest's own browser claims it (claim_result) so it counts on their profile */
-    rows.push({...(m.mode==="online"&&side===1?{user_id:null}:{}),game_id:m.gid,side,deck_key:await deckKey(d),deck_name:d.name,heroes:d.heroes,cards:d.cards,player_name:(s.p[side].name||"Guest").slice(0,40),mode:m.mode,result:s.winner<0?"draw":(s.winner===side?"win":"loss"),rounds:s.round,stats:recStats(s,side),
+    rows.push({user_id:(m.mode==="online"&&side===1)?null:((AS()&&S.uid)||null),game_id:m.gid,side,deck_key:await deckKey(d),deck_name:d.name,heroes:d.heroes,cards:d.cards,player_name:(s.p[side].name||"Guest").slice(0,40),mode:m.mode,result:s.winner<0?"draw":(s.winner===side?"win":"loss"),rounds:s.round,stats:recStats(s,side),
       started_at:m.t0?new Date(m.t0).toISOString():null,ended_at:new Date().toISOString(),active_secs:m.t0?Math.min(172800,Math.round((m.act||0)/1000)):null})}
   if(!rows.length){toast("This game wasn't recorded: the deck is missing its three heroes.");return}
   let{error}=await c.from("deck_results").insert(rows);

@@ -1764,6 +1764,74 @@ E.redact=function(s,viewer){/* hide the other hands, every library and face-down
   c.pend=c.pend.map(pr=>{if(pr.pid===viewer)return pr;return{type:pr.type,pid:pr.pid,title:pr.title,hiddenPrompt:true}});
   if(c.undo)c.undo={id:c.undo.id,what:c.undo.what};
   const v=viewSwap(c,al);v.log=log;v.redacted=viewer;return v};
+/* Dec 2: "show everything that happens". The engine's own events (s.ev) cover attacks, damage, heals, cards played and draws. Everything else
+   a player can see change is found by comparing the board before and after a step, so no card script has to announce it:
+   E.vis(s) is a summary of what is visible (works the same on the real state and on a redacted view; a face-down card is just "a card"),
+   and E.visDiff(before, after, events) turns the differences into more events, leaving out what `events` (the step's s.ev entries) or a
+   destroy pop-up (s.fx) already shows:
+     gold {pid,v,from?} (from = stolen from that player)   aura {pid,v}   stat {t,s:"str"|"def"|"hp"|"guard",v}   lvl {t,v}   st {t,s,v} (negative = came off)
+     tag {t,s}: ex, ready, rev (revived), med, wake, stealth, seen, ctrl (changed sides), up (equipment upgraded)
+     eq {t,v:1|-1,id,name,from?} (from = the Hero it was taken from)   ench {t,v,name}   inv {pid,v,id,name,from?} (id and name null for a face-down card)
+     ent {t,name,pid} / gone {t,name,pid} (something enters / leaves a battlefield)   pile {pid,z:"hand"|"lib"|"disc"|"exile"|"stall"|"echo",v,ids?} (ids only for the discard pile, which is public)
+     phase {v}   pass {pid}   init {pid}
+   The board's effects layer calls these after every draw of the board; the engine itself never does, so AI look-ahead pays nothing for it. */
+E.vis=function(s){const v={round:s.round,phase:s.phase,init:s.init,fxN:s.fxN||0,fx:(s.fx||[]).map(f=>({n:f.n,id:f.id||null,name:f.name})),p:[],u:{}};
+  const unit=(o,pid,hero)=>({kind:hero?"hero":"summon",name:o.name,pid,dead:!!o.dead,lvl:hero?o.lvl:0,ex:!!o.ex,str:strOf(s,o),def:defOf(s,o),max:maxHp(s,o),guard:hero?(o.guard|0)+(o.eqGuard|0):0,st:Object.assign({},o.st),
+    eq:hero?eqList(o).map(e=>({u:e.uid,id:e.id||null,name:e.name,up:!!isUp(s,e)})):[],ench:(o.ench||[]).map(e=>e.name),med:!!o.med,stealth:!!o.stealth});
+  s.p.forEach((pl,pid)=>{v.p.push({gold:pl.gold|0,aura:pl.aura|0,hand:pl.hand.length,lib:pl.lib.length,disc:pl.disc.map(c=>c.id),exile:(pl.exile||[]).length,stall:(pl.stall||[]).length,echo:(pl.echo||[]).length,passed:!!(s.passed&&s.passed[pid]),
+      inv:pl.inv.map(o=>o.fd?{u:o.uid+":fd",id:null,name:null}:{u:o.uid,id:o.id||null,name:o.name}),bf:pl.bf.map(o=>({u:o.uid,name:o.name,kind:o.kind}))});
+    pl.heroes.forEach(h=>{v.u[h.uid]=unit(h,pid,true)});pl.bf.forEach(o=>{if(o.kind==="summon")v.u[o.uid]=unit(o,pid,false)})});
+  return v};
+E.visDiff=function(b,a,evs){const out=[];if(!b||!a||!b.p||!a.p||b.p.length!==a.p.length)return out;evs=Array.isArray(evs)?evs:[];
+  const fx=a.fx.filter(f=>f.n>b.fxN),destroyed=(id,name)=>fx.some(f=>(id&&f.id===id)||f.name===name);
+  const used=new Set(),take=f=>{const i=evs.findIndex((e,k)=>e&&!used.has(k)&&f(e));if(i<0)return false;used.add(i);return true}; /* each engine event explains one change */
+  const cardName=id=>(DB[id]||{}).name;
+  /* gold: a loss on one side and a gain on the other in the same step is a steal */
+  const gd=a.p.map((p,i)=>p.gold-b.p[i].gold);
+  gd.forEach((d,i)=>{if(d<=0)return;gd.forEach((e,j)=>{if(e>=0||gd[i]<=0)return;const m=Math.min(gd[i],-e);out.push({k:"gold",pid:i,v:m,from:j});gd[i]-=m;gd[j]+=m})});
+  gd.forEach((d,i)=>{if(d)out.push({k:"gold",pid:i,v:d})});
+  a.p.forEach((pa,pid)=>{const pb=b.p[pid];if(pa.aura!==pb.aura)out.push({k:"aura",pid,v:pa.aura-pb.aura})});
+  if(a.phase!==b.phase)out.push({k:"phase",v:a.phase});if(a.init!==b.init&&a.init!=null)out.push({k:"init",pid:a.init});
+  /* equipment: collect what came off and what went on, so a piece that changed Heroes is one event */
+  const eqOff={},eqOn=[];
+  for(const u in b.u){const x=b.u[u],y=a.u[u];if(x.kind!=="hero")continue;const ye=y?y.eq:[];x.eq.forEach(e=>{if(!ye.some(z=>z.u===e.u))eqOff[e.u]={t:u,e}});if(y)y.eq.forEach(e=>{if(!x.eq.some(z=>z.u===e.u))eqOn.push({t:u,e})})}
+  eqOn.forEach(({t,e})=>{const o=eqOff[e.u];if(o){delete eqOff[e.u];out.push({k:"eq",t,v:1,id:e.id,name:e.name,from:o.t});return}
+    if(take(q=>q.k==="play"&&q.a===t&&q.id===e.id&&e.id))return;out.push({k:"eq",t,v:1,id:e.id,name:e.name})});
+  for(const u in eqOff){const{t,e}=eqOff[u];if(!destroyed(e.id,e.name))out.push({k:"eq",t,v:-1,id:e.id,name:e.name})}
+  /* units */
+  for(const u in b.u){const x=b.u[u],y=a.u[u];if(!y)continue;
+    if(x.dead&&!y.dead)out.push({k:"tag",t:u,s:"rev"});if(y.dead)continue;
+    if(y.pid!==x.pid)out.push({k:"tag",t:u,s:"ctrl"});
+    if(y.lvl!==x.lvl&&!evs.some(e=>e&&e.k==="lvl"&&e.t===u))out.push({k:"lvl",t:u,v:y.lvl});
+    if(!x.dead)[["str","str"],["def","def"],["max","hp"]].forEach(([f,nm])=>{if(y[f]!==x[f])out.push({k:"stat",t:u,s:nm,v:y[f]-x[f]})});
+    if(!x.dead&&y.guard!==x.guard)out.push({k:"stat",t:u,s:"guard",v:y.guard-x.guard});
+    if(!x.ex&&y.ex&&!evs.some(e=>e&&((e.k==="atk"&&(e.a===u||(Array.isArray(e.b)&&e.b.includes(u))))||(e.k==="play"&&e.a===u))))out.push({k:"tag",t:u,s:"ex"});
+    if(x.ex&&!y.ex&&a.round===b.round)out.push({k:"tag",t:u,s:"ready"});
+    for(const k in y.st){const d=(y.st[k]||0)-(x.st[k]||0);if(d<0||(d>0&&!evs.some(e=>e&&e.k==="st"&&e.t===u&&e.s===k)))out.push({k:"st",t:u,s:k,v:d})}
+    y.eq.forEach(e=>{if(e.up&&x.eq.some(z=>z.u===e.u&&!z.up))out.push({k:"tag",t:u,s:"up"})});
+    const en=y.ench.slice(),gone=[];x.ench.forEach(nm=>{const i=en.indexOf(nm);if(i<0)gone.push(nm);else en.splice(i,1)});
+    en.forEach(nm=>{if(!take(q=>q.k==="play"&&cardName(q.id)===nm))out.push({k:"ench",t:u,v:1,name:nm})});gone.forEach(nm=>out.push({k:"ench",t:u,v:-1,name:nm}));
+    if(y.med!==x.med)out.push({k:"tag",t:u,s:y.med?"med":"wake"});if(y.stealth!==x.stealth)out.push({k:"tag",t:u,s:y.stealth?"stealth":"seen"})}
+  /* inventories: an item that went from one player to the other is one event */
+  const invOff={},invOn=[];
+  a.p.forEach((pa,pid)=>{const pb=b.p[pid];pb.inv.forEach(o=>{if(!pa.inv.some(z=>z.u===o.u))invOff[o.u]={pid,o}});pa.inv.forEach(o=>{if(!pb.inv.some(z=>z.u===o.u))invOn.push({pid,o})})});
+  invOn.forEach(({pid,o})=>{const f=invOff[o.u];if(f){delete invOff[o.u];out.push({k:"inv",pid,v:1,id:o.id,name:o.name,from:f.pid});return}
+    if(take(q=>q.k==="play"&&q.pid===pid&&(q.id||null)===o.id))return;out.push({k:"inv",pid,v:1,id:o.id,name:o.name})});
+  for(const u in invOff){const{pid,o}=invOff[u];if(o.name==null||!destroyed(o.id,o.name))out.push({k:"inv",pid,v:-1,id:o.id,name:o.name})}
+  a.p.forEach((pa,pid)=>{const pb=b.p[pid];
+    /* battlefield */
+    pa.bf.forEach(o=>{if(!pb.bf.some(z=>z.u===o.u)&&!b.u[o.u]&&!evs.some(e=>e&&e.k==="sum"&&e.t===o.u))out.push({k:"ent",t:o.u,name:o.name,pid})});
+    pb.bf.forEach(o=>{if(!pa.bf.some(z=>z.u===o.u)&&!a.u[o.u]&&!a.p.some(q=>q.bf.some(z=>z.u===o.u))&&!destroyed(null,o.name))out.push({k:"gone",t:o.u,name:o.name,pid})});
+    /* piles: what the engine's draw and play events already account for is left out */
+    const draws=evs.reduce((n,e)=>n+(e&&e.k==="draw"&&e.pid===pid&&e.v>0?e.v:0),0),plays=evs.filter(e=>e&&e.k==="play"&&e.pid===pid);
+    let dh=pa.hand-pb.hand-draws;if(dh<0)dh+=Math.min(plays.length,-dh);if(dh)out.push({k:"pile",pid,z:"hand",v:dh});
+    const dl=pa.lib-pb.lib+draws;if(dl)out.push({k:"pile",pid,z:"lib",v:dl});
+    const add=pa.disc.slice();let rem=0;pb.disc.forEach(id=>{const i=add.indexOf(id);if(i<0)rem++;else add.splice(i,1)});
+    const pid2=plays.map(e=>e.id),news=add.filter(id=>{const i=pid2.indexOf(id);if(i>=0){pid2.splice(i,1);return false}return !destroyed(id,cardName(id))});
+    if(news.length)out.push({k:"pile",pid,z:"disc",v:news.length,ids:news.slice(0,6)});if(rem)out.push({k:"pile",pid,z:"disc",v:-rem});
+    ["exile","stall","echo"].forEach(z=>{if(pa[z]!==pb[z])out.push({k:"pile",pid,z,v:pa[z]-pb[z]})});
+    if(pa.passed&&!pb.passed)out.push({k:"pass",pid})});
+  return out};
 /* host side: a guest's action names face-down cards by their stand-ins; put the real uids back. Anything else passes through. */
 E.unview=function(s,a){const m=s&&s.va&&s.va.m;if(!m)return a;const back={};for(const u in m)back[m[u]]=u;return viewSwap(a,back)};
 /* Dec 2: a guest or a spectator draws whatever state the other browser sends, and the board is built as HTML. E.cleanView makes

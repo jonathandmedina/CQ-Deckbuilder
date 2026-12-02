@@ -1,0 +1,23 @@
+# Dec 2: runs the rules-engine tests and AI simulations on every pull request and on every push to main.
+# It only reads the repository and reports pass or fail; it does not deploy anything (GitHub Pages publishes main on its own).
+name: Tests
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  test:
+    name: Engine tests and simulations
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      - run: bash tests/run-all.sh

@@ -154,11 +154,86 @@ const more=(s,evs,round)=>{const base=s.evN;return{round:round||s.round,over:fal
   const N=page();delete N.win.CQE.vis;N.Fx.feed(s,"g");threw=null;try{N.Fx.feed(Object.assign({},s,{ev:s.ev.concat([{n:2,k:"heal",t:"o1",v:2}]),evN:2,x:[{k:"gold",pid:0,v:1}]}),"g");N.tick(3000)}catch(e){threw=e}
   ok(!threw&&N.text("heal").join()==="+2"&&!N.text("gold").length,"an engine without the comparison still plays its own events")}
 
+/* 16. Dec 2 (later still): the board keeps its tiles now, so the layer says when a change shows. What has not played yet is
+   held back (CQFx.held), and the board is told the moment it lands (CQFx.onTick) */
+{const P=page(),Fx=P.Fx;const s=st([]);Fx.feed(s,"g");const ticks=[];Fx.onTick=hp=>ticks.push({hp,shown:P.text("dmg").join(),held:Fx.held("o54").hp});
+  ok(typeof Fx.take==="function"&&typeof Fx.go==="function"&&typeof Fx.held==="function","the layer can be told about a state before the board draws (take), started after it (go), and asked what it holds (held)");
+  const s2=more(s,[{k:"atk",pid:0,a:"o1",t:"o54"},{k:"dmg",t:"o54",v:3,by:"o1",c:1}]);Fx.take(s2,"g");
+  ok(Fx.held("o54").hp===3&&Fx.held("o54").any,"before the board draws, the 3 damage on its way to a unit is held back");ok(Fx.held("o1").hp===0&&Fx.held("o1").any&&!Fx.held("o2").any,"the attacker is involved but loses nothing; a bystander isn't involved at all");
+  ok(!P.shown("n").length&&!P.unitEls.o1.anims.length,"taking a state draws nothing yet");
+  Fx.go();ok(P.unitEls.o1.anims.length>0&&Fx.held("o54").hp===3&&!P.text("dmg").length,"when it starts the attacker lunges, and the hit is still held back");
+  P.tick(120);ok(Fx.held("o54").hp===3&&!ticks.some(t=>t.hp),"partway through the lunge the target's HP has not changed");
+  P.tick(600);ok(Fx.held("o54").hp===0&&P.text("dmg").join()==="-3","once the hit lands nothing is held back");
+  const hit=ticks.filter(t=>t.hp);ok(hit.length===1&&hit[0].shown==="-3"&&hit[0].held===0,"the board is told at that moment: the number is already floating and the hold is released ("+JSON.stringify(ticks)+")");
+  P.tick(3000);ok(!Fx.busy()&&!Fx.held("o54").any&&!Fx.held("o1").any,"when everything has played nothing is held and nobody is involved");
+
+  /* a heal is held the other way, a death is held until its mark, and several hits on one unit land one at a time */
+  ticks.length=0;const s3=more(s2,[{k:"heal",t:"o1",v:2},{k:"dmg",t:"o2",v:2,by:null,c:0},{k:"dmg",t:"o2",v:4,by:null,c:0},{k:"die",t:"o2"}]);Fx.take(s3,"g");
+  ok(Fx.held("o1").hp===-2,"a heal that hasn't shown yet is held back too (the unit still shows 2 less)");ok(Fx.held("o2").hp===6&&Fx.held("o2").die,"two hits and a death on one unit: 6 damage and the death are held");
+  Fx.go();const seenHp=[];let t=0;while(Fx.busy()&&t<6000){const h=Fx.held("o2");if(!seenHp.length||seenHp[seenHp.length-1]!==h.hp+(h.die?"d":""))seenHp.push(h.hp+(h.die?"d":""));P.tick(10);t+=10}
+  ok(seenHp.join()==="6d,4d,0d,0"||seenHp.join()==="6d,4d,0d","the hits land one after the other and the death last ("+seenHp.join()+")");ok(!Fx.held("o2").die&&Fx.held("o2").hp===0&&Fx.held("o1").hp===0,"...and then nothing is held");
+  ok(ticks.filter(x=>x.hp).length>=3,"the board is told for each of them ("+ticks.filter(x=>x.hp).length+")");
+
+  /* the state is the truth: whatever cuts the queue short lets go of everything at once */
+  const s4=more(s3,[{k:"dmg",t:"o3",v:5,by:null,c:0},{k:"atk",pid:0,a:"o1",t:"o3"},{k:"dmg",t:"o3",v:1,by:"o1",c:1}]);
+  Fx.take(s4,"g");Fx.go();ok(Fx.held("o3").hp===1,"(a hit that has played is no longer held; the one behind it still is)");
+  ticks.length=0;Fx.cycle();Fx.cycle();ok(Fx.mode()==="off"&&Fx.held("o3").hp===0&&!Fx.held("o3").any,"switching animations Off lets go of everything");ok(ticks.some(x=>x.hp),"...and tells the board to show the state");Fx.cycle();
+  const s5=more(s4,[{k:"atk",pid:0,a:"o2",t:"o1"},{k:"dmg",t:"o1",v:2,by:"o2",c:1}]);Fx.take(s5,"g");Fx.go();ok(Fx.held("o1").hp===2,"(switched back on: a hit is on its way)");
+  const und={round:1,over:false,ev:s5.ev.slice(0,-2),evN:s5.evN-2};Fx.take(und,"g");ok(Fx.held("o1").hp===0&&!Fx.busy(),"an undo lets go of everything");Fx.go();
+  const s7=more(und,[{k:"atk",pid:0,a:"o2",t:"o1"},{k:"dmg",t:"o1",v:4,by:"o2",c:1}]);Fx.take(s7,"g");Fx.go();ok(Fx.held("o1").hp===4,"(another hit is on its way)");
+  Fx.take(st([{k:"dmg",t:"o1",v:9,by:null,c:0}]),"other");ok(Fx.held("o1").hp===0,"a different game lets go of everything");Fx.go();
+  const g=st([]);Fx.feed(g,"h");P.win.document.hidden=true;Fx.take(more(g,[{k:"dmg",t:"o1",v:2,by:null,c:0}]),"h");ok(Fx.held("o1").hp===0,"nothing is held in a hidden tab");P.win.document.hidden=false;Fx.go()}
+
+/* 17. only the engine's own events hold anything back, junk holds nothing, and a board that never starts the queue can't leave it stuck */
+{const P=page(),Fx=P.Fx;const s=st([]);Fx.feed(s,"g");
+  Fx.take(Object.assign({},s,{x:[{k:"dmg",t:"o1",v:5},{k:"stat",t:"o1",s:"str",v:2},{k:"die",t:"o1"}]}),"g");ok(!Fx.held("o1").any&&Fx.held("o1").hp===0&&!Fx.held("o1").die,"marks that come from comparing boards hold nothing back");Fx.go();P.tick(3000);
+  let threw=null;try{Fx.take(more(s,[{k:"dmg",t:"o1",v:"<b>"},{k:"dmg",t:"o1",v:1e12},{k:"lose",t:"o1",v:-3},{k:"heal",t:{a:1},v:2},{k:"atk",a:"o2",t:"o3",b:"x"},{k:"die",t:7}]),"g");
+    [null,undefined,7,{},"","nobody","o1"].forEach(u=>Fx.held(u))}catch(e){threw=e}
+  ok(!threw,"junk events and junk questions don't throw ("+(threw&&threw.message)+")");ok(Fx.held("o1").hp===999&&Fx.held(7).hp===0&&!Fx.held(null).any,"amounts are capped the same way the floating numbers are ("+Fx.held("o1").hp+")");
+  ok(!Fx.busy(),"(nothing has started yet)");P.tick(5000);ok(!Fx.busy()&&Fx.held("o1").hp===0&&!Fx.held("o2").any,"a queue the board never started still plays by itself and lets go");
+  const lots=[];for(let i=0;i<60;i++)lots.push({k:"dmg",t:"o2",v:1,by:null,c:0});const sb=more(s,[{k:"dmg",t:"o1",v:"<b>"},{k:"dmg",t:"o1",v:1e12},{k:"lose",t:"o1",v:-3},{k:"heal",t:{a:1},v:2},{k:"atk",a:"o2",t:"o3",b:"x"},{k:"die",t:7}]);
+  Fx.take(more(sb,lots),"g");ok(Fx.held("o2").hp===60,"(sixty hits are waiting)");Fx.go();ok(Fx.held("o2").hp<=40,"a backlog that is cut short lets go of the hits it dropped ("+Fx.held("o2").hp+")");P.tick(8000);ok(Fx.held("o2").hp===0&&!Fx.busy(),"...and of the rest when it finishes")}
+
+/* 18. tiles coming and going: a tile that left fades where it stood and is then removed; a new hand card slides in; Off does neither */
+{const P=page(),Fx=P.Fx;const mk=()=>{const e=P.win.document.createElement("button");P.win.document.body.appendChild(e);return e};
+  ok(typeof Fx.out==="function"&&typeof Fx.into==="function","the layer can take a tile out (out) and bring a hand card in (into)");
+  const a=mk();Fx.out(a);ok(a.isConnected&&a.anims.length>=1&&a.anims.some(x=>x.fr.some(f=>f.opacity===0)),"a tile that left fades out first");P.tick(200);ok(a.isConnected,"...it is still there partway through");P.tick(400);ok(!a.isConnected,"...and is removed when the fade is over");
+  const q=mk();Fx.out(q,true);P.tick(200);ok(!q.isConnected,"a played hand card leaves more quickly");
+  const c=mk();Fx.into(c,2);ok(c.isConnected&&c.anims.length===1&&c.anims[0].op.delay>0,"a new hand card slides in, a moment after the one before it");P.tick(2000);ok(c.isConnected,"...and stays");
+  let threw=null;try{Fx.out(null);Fx.into(null);Fx.out({});Fx.into({})}catch(e){threw=e}ok(!threw,"nothing to animate is not an error");
+  const R=page({calm:true}),r=R.win.document.createElement("button");R.win.document.body.appendChild(r);R.Fx.out(r);ok(r.anims.every(x=>x.fr.every(f=>!("transform" in f))),"with reduced motion the tile only fades");R.tick(600);ok(!r.isConnected,"...and is still removed");
+  const O=page({store:{"cq.fx":"off"}}),o=O.win.document.createElement("button");O.win.document.body.appendChild(o);O.Fx.out(o);ok(!o.isConnected&&!o.anims.length,"switched off: a tile that left is simply removed");
+  const o2=O.win.document.createElement("button");O.Fx.into(o2);ok(!o2.anims.length,"switched off: a new card just appears");
+  const H=page(),hd=H.win.document.createElement("button");H.win.document.body.appendChild(hd);H.win.document.hidden=true;H.Fx.out(hd);ok(!hd.isConnected,"in a hidden tab a tile that left is removed at once")}
+
+/* 19. the HP a tile shows (CQFx.shown): the state's HP with what is held back put back on, never more than it showed before */
+{const P=page(),Fx=P.Fx;const s=st([]);Fx.feed(s,"g");const run=(ev,u,stateHp,max)=>{const seen=[Fx.shown(u,stateHp,max)];let t=0;Fx.go();do{const v=Fx.shown(u,stateHp,max);if(seen[seen.length-1]!==v)seen.push(v);P.tick(10);t+=10}while(Fx.busy()&&t<8000);const v=Fx.shown(u,stateHp,max);if(seen[seen.length-1]!==v)seen.push(v);return seen.join()};
+  ok(typeof Fx.shown==="function"&&Fx.shown("o1",9,16)===9&&Fx.shown("o2",5,16)===5&&Fx.shown("o3",1,16)===1,"with nothing on its way a tile shows the state's HP");
+  let c=more(s,[{k:"atk",pid:0,a:"o2",t:"o1"},{k:"dmg",t:"o1",v:3,by:"o2",c:1},{k:"dmg",t:"o1",v:2,by:null,c:0}]);Fx.take(c,"g");
+  ok(Fx.shown("o1",4,16)===9,"two hits queued (9 HP, now 4 in the state): the tile still shows 9");ok(run(c,"o1",4,16)==="9,6,4","...then 6 when the first lands and 4 when the second does ("+run(c,"o1",4,16)+")");
+  /* overkill: the engine leaves a dead Hero on exactly 0, so 4 damage to a Hero on 1 HP must not show as 4 */
+  c=more(c,[{k:"atk",pid:0,a:"o2",t:"o3"},{k:"dmg",t:"o3",v:4,by:"o2",c:1},{k:"die",t:"o3"}]);Fx.take(c,"g");ok(Fx.shown("o3",0,16)===1,"4 damage to a Hero on 1 HP: the tile stays on 1 until the hit lands (it never jumps up to 4)");
+  {const seq=run(c,"o3",0,16);ok(seq==="1,0","...and then goes to 0 ("+seq+")")}
+  c=more(c,[{k:"dmg",t:"o2",v:3,by:null,c:0},{k:"atk",pid:0,a:"o1",t:"o2"},{k:"dmg",t:"o2",v:4,by:"o1",c:1},{k:"die",t:"o2"}]);Fx.take(c,"g");
+  {const seq=run(c,"o2",0,16);ok(seq==="5,2,0","two hits of 3 and 4 on a Hero with 5 HP: 5, then 2, then 0; the extra comes off the last hit ("+seq+")")}
+  /* heals, a unit the board has never drawn, and odd input */
+  Fx.shown("o1",4,16);c=more(c,[{k:"atk",pid:0,a:"o2",t:"o54"},{k:"heal",t:"o1",v:3}]);Fx.take(c,"g");ok(Fx.shown("o1",7,16)===4,"a heal on its way: the tile still shows the old 4");{const seq=run(c,"o1",7,16);ok(seq==="4,7","...then 7 when it lands ("+seq+")")}
+  c=more(c,[{k:"atk",pid:0,a:"o2",t:"o54"},{k:"dmg",t:"new1",v:2,by:"o2",c:1}]);Fx.take(c,"g");ok(Fx.shown("new1",1,3)===3,"a unit that arrives and is hit in the same step shows its HP before the hit");Fx.go();P.tick(3000);ok(Fx.shown("new1",1,3)===1,"...and the state's HP after");
+  c=more(c,[{k:"atk",pid:0,a:"o2",t:"o54"},{k:"dmg",t:"o54",v:50,by:"o2",c:1}]);Fx.shown("o54",2,3);Fx.take(c,"g");ok(Fx.shown("o54",-48,3)===2,"a summon hit for far more than it has still shows what it had (the state's HP goes below 0)");ok(Fx.shown("o54",0,9)===9,"what a tile shows never goes above its maximum");Fx.go();P.tick(3000);
+  c=more(c,[{k:"atk",pid:0,a:"o2",t:"o54"},{k:"dmg",t:"o1",v:2,by:"o2",c:1}]);Fx.shown("o1",7,16);Fx.take(c,"g");ok(Fx.shown("o1",8,19)===10,"more maximum HP and a hit in the same step: the tile shows the new HP before the hit (only a fall is capped)");Fx.go();P.tick(3000);ok(Fx.shown("o1",8,19)===8,"...and the state's HP after");
+  let threw=null;try{[[null,5,9],[7,5,9],["o1","x",9],["o1",5,"y"],["o1"],[{}]].forEach(a=>Fx.shown.apply(null,a))}catch(e){threw=e}ok(!threw&&Fx.shown(null,5,9)===5&&Fx.shown("o1",6)===6,"odd input gives the state's HP back and doesn't throw");
+  /* a new game or an undo forgets what the tiles showed */
+  Fx.shown("o1",2,16);const g2=st([]);Fx.take(g2,"g2");Fx.go();Fx.take(more(g2,[{k:"atk",pid:0,a:"o2",t:"o1"},{k:"dmg",t:"o1",v:5,by:"o2",c:1}]),"g2");ok(Fx.shown("o1",11,16)===16,"a new game doesn't remember the last game's tiles");Fx.go();P.tick(3000);
+  const O=page({store:{"cq.fx":"off"}});O.Fx.feed(s,"g");O.Fx.shown("o1",9,16);O.Fx.take(more(s,[{k:"dmg",t:"o1",v:3,by:null,c:0}]),"g");ok(O.Fx.shown("o1",6,16)===6,"switched off: a tile always shows the state's HP")}
+
 /* 13. it is wired into the page: loaded with the other scripts, fed after every board draw, the AI waits for it, and the gear menu has the setting */
 {const A=path.join(__dirname,".."),html=fs.readFileSync(path.join(A,"index.html"),"utf8"),ui=fs.readFileSync(path.join(A,"assets","play-ui.js"),"utf8");
   const tag=/<script src="assets\/play-fx\.js\?v=(\w+)"><\/script>/.exec(html),uiTag=/<script src="assets\/play-ui\.js\?v=(\w+)"><\/script>/.exec(html);
   ok(tag&&uiTag&&tag[1]===uiTag[1],"index.html loads play-fx.js with the same version stamp as the board");
-  const render=ui.slice(ui.indexOf("\nfunction render(){"),ui.indexOf("\nfunction render(){")+3000);ok(/CQFx\.feed\(s,U\.gameKey\)/.test(render),"the board feeds the layer every time it draws");
+  const render=ui.slice(ui.indexOf("\nfunction render(){"),ui.indexOf("\nfunction render(){")+3000);ok(/CQFx\.take\(s,U\.gameKey\)/.test(render)&&/CQFx\.go\(\)/.test(render)&&render.indexOf("CQFx.take(")<render.indexOf("paint(s,root)")&&render.indexOf("paint(s,root)")<render.indexOf("CQFx.go()"),"the board tells the layer about each state before it draws, and starts it after");
+  const mt=/<script src="assets\/play-morph\.js\?v=(\w+)"><\/script>/.exec(html);ok(mt&&uiTag&&mt[1]===uiTag[1]&&html.indexOf("assets/play-morph.js")<html.indexOf("assets/play-ui.js"),"index.html loads play-morph.js before the board, with the same version stamp");
+  const paint=ui.slice(ui.indexOf("\nfunction paint(s,root){"),ui.indexOf("\nfunction paint(s,root){")+2500);ok(/CQMorph\.morph\(root,/.test(paint)&&/root\.innerHTML=html/.test(paint),"the board is updated in place, and still drawn whole the first time or if updating fails");
+  ok(/CQFx\.held\(/.test(ui)&&/onTick/.test(ui),"the board asks the layer what to hold back and listens for the moment it lands");
   const pump=ui.slice(ui.indexOf("\nfunction pumpAI(){"),ui.indexOf("\nfunction pumpAI(){")+900);ok(/CQFx\.busy\(\)/.test(pump),"the AI waits while effects are playing");
   ok(/data-dk="fx"/.test(ui)&&/CQFx\.cycle\(\)/.test(ui)&&/CQFx\.label\(\)/.test(ui),"the gear menu has the Animations button");
   ok(/data-fx="hand" data-p="\$\{pid\}"/.test(ui),"each player's Hand count is marked so draws can show next to it");

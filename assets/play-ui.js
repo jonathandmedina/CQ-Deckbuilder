@@ -831,8 +831,9 @@ async function maybeRecord(){const s=U.s,m=U.meta;if(!s||s.trials)return; /* Tri
   const sides=m.mode==="ai"?[0]:[0,1];const rows=[];
   /* Nov 23: a deck that was legal when the game started is recorded even if a later update made it illegal (deprecated or renamed cards) */
   for(const side of sides){const d=m.decks[side];if(!d||!Array.isArray(d.heroes)||d.heroes.length!==3)continue;
+    /* Dec 2: every row names its user_id. With one row saying user_id:null, the insert sent null for the host's row too, so hosted online games since Nov 10 had no account and missed the Leaderboard. */
     /* online: the guest's row is saved without an account; the guest's own browser claims it (claim_result) so it counts on their profile */
-    rows.push({...(m.mode==="online"&&side===1?{user_id:null}:{}),game_id:m.gid,side,deck_key:await deckKey(d),deck_name:d.name,heroes:d.heroes,cards:d.cards,player_name:(s.p[side].name||"Guest").slice(0,40),mode:m.mode,result:s.winner<0?"draw":(s.winner===side?"win":"loss"),rounds:s.round,stats:recStats(s,side),
+    rows.push({user_id:(m.mode==="online"&&side===1)?null:((AS()&&S.uid)||null),game_id:m.gid,side,deck_key:await deckKey(d),deck_name:d.name,heroes:d.heroes,cards:d.cards,player_name:(s.p[side].name||"Guest").slice(0,40),mode:m.mode,result:s.winner<0?"draw":(s.winner===side?"win":"loss"),rounds:s.round,stats:recStats(s,side),
       started_at:m.t0?new Date(m.t0).toISOString():null,ended_at:new Date().toISOString(),active_secs:m.t0?Math.min(172800,Math.round((m.act||0)/1000)):null})}
   if(!rows.length){toast("This game wasn't recorded: the deck is missing its three heroes.");return}
   let{error}=await c.from("deck_results").insert(rows);
@@ -1220,9 +1221,10 @@ function gameFx(s){if(U.fxFor!==U.gameKey){U.fxFor=U.gameKey;U.fxSeen=(s.fx&&s.f
   const fresh=(s.fx||[]).filter(f=>f.n>U.fxSeen);if(fresh.length){U.fxSeen=fresh[fresh.length-1].n;fresh.slice(-4).forEach((f,i)=>setTimeout(()=>destroyPop(f),i*420))}
   /* sounds from new log lines */
   const lines=s.log.filter(l=>(l.n||0)>U.sndSeen);if(lines.length){U.sndSeen=Math.max(...lines.map(l=>l.n||0));
-    const ks=soundKeys(lines);
-    let ov=s.over&&s.winner!=null&&s.winner!==U.me;ks.slice(0,5).forEach((k,i)=>SND.play(k==="win"&&ov?"lose":k,i*0.16));
-    try{opPops(s,lines)}catch(e){console.warn(e)}}
+    /* Dec 2: sounds can't stop the pop-ups; pop-up errors are kept in window.CQPopErr for debugging */
+    try{const ks=soundKeys(lines);
+    let ov=s.over&&s.winner!=null&&s.winner!==U.me;ks.slice(0,5).forEach((k,i)=>SND.play(k==="win"&&ov?"lose":k,i*0.16))}catch(e){console.warn(e)}
+    try{opPops(s,lines)}catch(e){console.warn(e);window.CQPopErr=String(e&&e.stack||e)}}
     try{exhumePops(s)}catch(e){console.warn(e)}
   try{trialsPops(s)}catch(e){console.warn(e)}
   /* chime when the action shifts to the other player (or a new phase starts) */
@@ -1338,7 +1340,7 @@ function render(){const root=ROOT();if(!root)return;injectCSS();regLoot();
   try{waitPop(s)}catch(e){console.warn(e)}
   const lg=root.querySelector(".pl-log");if(lg&&atBottom)lg.scrollTop=lg.scrollHeight;
   const he=root.querySelector(".pl-hand");if(he){he.scrollLeft=hs;handOvf(he);he.addEventListener("scroll",()=>handOvf(he),{passive:true})}
-  try{gameFx(s)}catch(e){console.warn(e)}
+  try{gameFx(s)}catch(e){console.warn(e);window.CQPopErr=String(e&&e.stack||e)}
   try{if(window.CQFx)CQFx.feed(s,U.gameKey)}catch(e){console.warn(e)} /* Dec 2: play the engine's events (s.ev) over the board: lunges, floating numbers, card casts, the round banner */
   try{MUS.sync(true)}catch(e){}
   try{if(window.CQPop)CQPop.redraw()}catch(e){}

@@ -712,7 +712,7 @@ function matchReady(d){const M=U.match;if(!M)return;
     try{U.net.ch.send({type:"broadcast",event:"next",payload:{cid,deck:U.net.deck}})}catch(e){}render();return}
   M.cur[U.me]=deckCl(d);M.ready[U.me]=true;saveLocal();
   if(M.mode==="ai"||M.ready[1-U.me])matchNext();else{broadcast();render()}}
-function onGuestNext(p){const M=U.match;if(!M||!M.cur||!U.s||!U.s.over||p.cid!==U.net.guest||!p.deck)return;
+function onGuestNext(p){const M=U.match;if(!M||!M.cur||!U.s||!U.s.over||!p||p.cid!==U.net.guest||!p.deck)return;
   const bad=E.validateDeck(p.deck).concat(E.validateSide(p.deck));if(bad.length){U.net.ch.send({type:"broadcast",event:"state",payload:{to:p.cid,s:E.redact(U.s,1),me:1,err:"That list isn't legal: "+bad[0],match:matchPub()}});return}
   M.cur[1]=deckCl(p.deck);M.ready[1]=true;saveLocal();if(M.ready[0])matchNext();else{broadcast();render()}}
 function matchNext(){const M=U.match;if(!M||M.done)return;M.n++;M.ready=[false,false];document.getElementById("pl-sb")?.remove();U.sb=null;U.overHide=false;
@@ -758,6 +758,8 @@ html.pl-has-game #pl-dock{display:block}#pl-dock{display:none}
 html.pl-tablet .dk-bar button{height:44px;padding:0 14px;font-size:1rem}html.pl-tablet .dk-bar,html.pl-tablet #dk-tab{height:58px}html.pl-tablet .dk-panel{bottom:70px}
 html.pl-tablet .dk-panel .btn{min-height:46px!important}
 @media (max-width:820px){.dk-bar{gap:4px;padding:0 4px 0 6px}.dk-bar button{padding:0 8px}.dk-bar .lb{display:none}.dk-bar button.red .lb,.dk-bar button[data-dk="leave"] .lb{display:inline}}
+.dk-bar .fxm{font-weight:700;color:#ffd98a}
+@media (max-width:960px){.dk-bar button[data-dk="fx"] .lb{display:none}}html.pl-tablet .dk-bar button[data-dk="fx"] .lb{display:none} /* Dec 2: the Animations button keeps its bar on one line: the sparkle and the mode stay, the word goes */
 @media (prefers-reduced-motion:reduce){.dk-bar,.dk-panel,#dk-tab .g{transition:none!important}}
 /* the old log tray and the tablet Controls tray are replaced by the dock */
 html #play-root .pl-game .pl-side,html[data-skin="art"] #play-root .pl-game .pl-side,html[data-skin="art"] #play-root .pl-game.nolog .pl-side,html.pl-tablet #play-root .pl-game .pl-side,#play-root .pl-logshow,html #pl-traytab,html #pl-tbar,html #pl-fstab,html #pl-helpbox{display:none!important}
@@ -771,6 +773,7 @@ function dockEl(){let d=document.getElementById("pl-dock");if(d)return d;
     <button type="button" data-dk="menu"><span class="ic" aria-hidden="true">☰</span><span class="lb">Menu</span></button>
     <button type="button" data-dk="fs"><span class="ic" aria-hidden="true">⛶</span><span class="lb">Full screen</span></button>
     <button type="button" data-dk="snd" aria-expanded="false"><span class="ic" aria-hidden="true">🔊</span><span class="lb">Sound</span></button>
+    <button type="button" data-dk="fx"><span class="ic" aria-hidden="true">✨</span><span class="lb">Animations:</span><b class="fxm">Normal</b></button>
     <button type="button" data-dk="log" aria-expanded="false"><span class="ic" aria-hidden="true">📜</span><span class="lb">Game log</span></button>
     <button type="button" data-dk="help" aria-expanded="false"><span class="ic" aria-hidden="true">❔</span><span class="lb">Help</span></button>
     <button type="button" data-dk="leave"><span class="lb">Leave</span></button>
@@ -782,6 +785,7 @@ function dockEl(){let d=document.getElementById("pl-dock");if(d)return d;
     DOCK.panel=null;
     if(k==="menu"){dockMenu()}
     else if(k==="fs"){if(window.CQTablet)CQTablet.fullscreen()}
+    else if(k==="fx"){if(window.CQFx)CQFx.cycle()} /* Dec 2: Animations: Normal -> Fast -> Off */
     else if(k==="leave"){DOCK.open=false;clickPa(U.spec?"spec-leave":"leave-ask")}
     else if(k==="concede"){DOCK.open=false;clickPa("concede-ask")}
     dockSync()});
@@ -804,6 +808,7 @@ function dockSync(){const d=dockEl(),s=U.s;const inGame=location.hash==="#play"&
   d.querySelector('[data-dk="menu"]').setAttribute("aria-pressed",String(document.documentElement.classList.contains("pl-menu")||document.documentElement.classList.contains("pl-pmenu")));
   const lv=d.querySelector('[data-dk="leave"]');lv.querySelector(".lb").textContent=U.spec?(U.spec.replay?"Close replay":"Stop watching"):(s&&s.over?"Exit":"Leave");
   d.querySelector('[data-dk="concede"]').hidden=!s||!!s.over||!!U.spec;
+  const xb=d.querySelector('[data-dk="fx"]');xb.hidden=!window.CQFx;if(window.CQFx){xb.querySelector(".fxm").textContent=CQFx.label();xb.setAttribute("aria-label","Animations: "+CQFx.label()+". Press to change.");xb.title="How the board shows attacks, damage and cards being played: Normal, Fast or Off"}
   ["snd","log","help"].forEach(k=>d.querySelector(`[data-dk="${k}"]`).setAttribute("aria-expanded",String(DOCK.open&&DOCK.panel===k)));
   d.querySelectorAll(".dk-panel").forEach(p=>{const k=p.dataset.p,on=DOCK.open&&DOCK.panel===k;p.classList.toggle("on",on);p.inert=!on;if(on||k==="log")dockPanel(p,k)})}
 const dkHead=t=>`<h3>${t}<button type="button" class="dk-x" aria-label="Close">✕</button></h3>`;
@@ -903,7 +908,9 @@ function tickTime(){const m=U.meta;if(!m||m.recorded)return;const now=Date.now()
 function afterChange(){tickTime();saveLocal();if(U.net&&U.net.role==="host")broadcast();render();pumpAI();if(U.s&&U.s.over&&(U.vsAI||(U.net&&U.net.role==="host"))){maybeRecord();maybeSaveLog()}}
 function pumpAI(){clearTimeout(U.aiT);if(!U.vsAI||!U.s||U.s.over)return;
   if(!nextAI(U.s))return;
-  U.aiT=setTimeout(()=>{if(!U.s||!U.stepAI())return;afterChange()},U.fast?0:(U.s.phase==="battle"&&!U.s.pend.length?650:350))}
+  /* Dec 2: the AI holds its next move until the board's effects for the last one have played (the effects layer gives up on its own after a few seconds) */
+  const go=()=>{if(!U.s)return;if(!U.fast&&window.CQFx&&CQFx.busy()){U.aiT=setTimeout(go,50);return}if(!U.stepAI())return;afterChange()};
+  U.aiT=setTimeout(go,U.fast?0:(U.s.phase==="battle"&&!U.s.pend.length?650:350))}
 
 /* ---------- online (Supabase Realtime) ---------- */
 function sb(){return typeof SB!=="undefined"?SB:null}
@@ -913,7 +920,7 @@ function openChannel(code,role,onReady){const c=sb();if(!c){toast("Online play n
   ch.on("broadcast",{event:"act"},({payload})=>{if(U.net&&U.net.role==="host")onGuestAct(payload)});
   ch.on("broadcast",{event:"next"},({payload})=>{if(U.net&&U.net.role==="host")onGuestNext(payload)});
   ch.on("broadcast",{event:"hello"},({payload})=>{if(U.net&&U.net.role==="host")onHello(payload)});
-  ch.on("broadcast",{event:"state"},({payload})=>{if(U.net&&U.net.role==="guest"&&payload.to===cid){const was=U.s;U.s=payload.s;U.me=payload.me;U.busy=false;U.mode="game";U.match=payload.match||null;if(U.s&&!U.s.over&&(!was||was.over)){document.getElementById("pl-sb")?.remove();U.sb=null;U.overHide=false}if(payload.err)toast(payload.err);if(payload.gid&&U.s&&U.s.over)claimResult(payload.gid);render()}});
+  ch.on("broadcast",{event:"state"},({payload})=>{if(U.net&&U.net.role==="guest"&&payload&&payload.to===cid){/* Dec 2: what arrives is drawn as HTML, so it is cleaned first; something that isn't a game state is ignored */const st=payload.s==null?null:E.cleanView(payload.s);if(payload.s!=null&&!st)return;const was=U.s;U.s=st;U.me=payload.me===0?0:1;U.busy=false;U.mode="game";U.match=payload.match?E.cleanPeer(payload.match):null;if(U.s&&!U.s.over&&(!was||was.over)){document.getElementById("pl-sb")?.remove();U.sb=null;U.overHide=false}if(payload.err)toast(payload.err);if(payload.gid&&U.s&&U.s.over)claimResult(payload.gid);render()}});
   ch.on("broadcast",{event:"full"},({payload})=>{if(U.net&&U.net.role==="guest"&&payload.to===cid){toast("That room already has two players.");leaveGame()}});
   ch.on("presence",{event:"sync"},()=>{if(!U.net)return;const st=ch.presenceState();U.net.peers=Object.keys(st).filter(k=>k!==cid).length;render()});
   ch.subscribe(async status=>{if(status==="SUBSCRIBED"){await ch.track({name:myName(),role});onReady&&onReady()}else if(status==="CHANNEL_ERROR"||status==="TIMED_OUT"){toast("Couldn't reach the game server. Check your connection.")}});
@@ -928,7 +935,7 @@ function joinRoom(code,resume){U.gameKey="g"+Date.now();code=(code||"").trim().t
   const rg=resume?store2.get("cq.play.guest",null):null;const dm=resume?(rg&&rg.deck)||null:deckById(U.lobby.deck);if(!resume&&!dm){toast("Choose a legal deck first.");return}
   U.vsAI=false;U.s=null;U.me=1;U.match=null;U.net={role:"guest",code,deck:dm,base:resume?(rg&&rg.base)||null:(dm?deckCl(dm):null),peers:0};U.mode="room";store2.set("cq.play.guest",{code,deck:dm,base:U.net.base});
   U.net.ch=openChannel(code,"guest",()=>{U.net.ch.send({type:"broadcast",event:"hello",payload:{cid,name:myName(),deck:dm}})});render()}
-function onHello(p){
+function onHello(p){if(!p||typeof p.cid!=="string")return;p.name=String(p.name||"").slice(0,24);
   if(!U.s){if(!p.deck){return}const bad=E.validateDeck(p.deck);if(bad.length){U.net.ch.send({type:"broadcast",event:"state",payload:{to:p.cid,s:null,me:1,err:"Your deck isn't legal: "+bad[0]}});return}
     if(U.net.bo===3){const bs=E.validateSide(p.deck);if(bs.length){U.net.ch.send({type:"broadcast",event:"state",payload:{to:p.cid,s:null,me:1,err:"Your sideboard isn't legal: "+bs[0]}});return}}
     U.net.guest=p.cid;let gn=(p.name||"Guest").slice(0,24);if(gn===myName())gn+=" 2";U.net.gname=gn;U.match=U.net.bo===3?newMatch("online",U.net.deck,p.deck):null;newOnlineGame(p.deck,gn);toast(`${p.name||"A player"} joined. Good luck!${U.match?" Best of 3.":""}`);return}
@@ -936,7 +943,7 @@ function onHello(p){
   U.net.guest=p.cid;broadcast()}
 function newOnlineGame(gdeck,gn){const seed=(Math.random()*2**31)|0;const players=[{name:myName(),deck:U.net.deck},{name:gn,deck:gdeck}];U.s=E.newGame({seed,players});U.overHide=false;
   U.meta={gid:newGid(),mode:"online",t0:Date.now(),lt:Date.now(),act:0,decks:[deckMeta(U.net.deck),deckMeta(gdeck)],setup:logSetup(seed,players),acts:[]};U.mode="game";afterChange()}
-function onGuestAct(p){if(!U.s||p.cid!==U.net.guest)return;const r=E.act(U.s,1,p.a);saveLocal();broadcast(r.ok?null:r.err);render();if(U.s.over){maybeRecord();maybeSaveLog()}}
+function onGuestAct(p){if(!U.s||!p||p.cid!==U.net.guest)return;/* Dec 2: the guest names face-down cards by their stand-ins (E.redact); E.unview puts the real uids back */let r;try{r=E.act(U.s,1,E.unview(U.s,p.a))}catch(e){console.warn(e);r={ok:false,err:"That action couldn't be applied."}}saveLocal();broadcast(r.ok?null:r.err);render();if(U.s.over){maybeRecord();maybeSaveLog()}}
 function broadcast(err){if(!U.net||!U.net.ch||!U.s||!U.net.guest)return;if(U.s.over)matchTally();U.net.ch.send({type:"broadcast",event:"state",payload:{to:U.net.guest,s:E.redact(U.s,1),me:1,err:err||null,gid:U.s.over&&U.meta?U.meta.gid:null,match:matchPub()}})}
 /* guest: once the game is over, claim our side of the result the host saved (retries while the host's save lands) */
 const claimed=new Set();
@@ -964,7 +971,7 @@ function specSend(now){const tx=U.specTx;if(!tx||!tx.n||!U.s)return;clearTimeout
 function spectate(g){const c=sb();if(!c){toast("Watching games needs the site's account service.");return}if(!g)return;
   leaveSpec();U.gameKey="g"+Date.now();U.spec={g,ch:null,names:null};U.s=null;U.me=0;U.vsAI=false;U.net=null;U.mode="spec-wait";
   const ch=c.channel("cq-spec-"+String(g).replace(/[^A-Za-z0-9_-]/g,"-"),{config:{broadcast:{self:false},presence:{key:"w-"+cid}}});U.spec.ch=ch;
-  ch.on("broadcast",{event:"spec"},({payload})=>{if(!U.spec||!payload||!payload.s)return;U.s=payload.s;U.mode="game";render()});
+  ch.on("broadcast",{event:"spec"},({payload})=>{if(!U.spec||!payload||!payload.s)return;const st=E.cleanView(payload.s);if(!st)return;U.s=st;U.mode="game";render()});
   ch.subscribe(st=>{if(st==="SUBSCRIBED"){ch.track({role:"watch",name:myName()});setTimeout(()=>{if(U.spec&&U.spec.ch===ch)ch.send({type:"broadcast",event:"want",payload:{}})},600);
       setTimeout(()=>{if(U.spec&&U.spec.ch===ch&&!U.s){toast("That game isn't sending yet. It may have just ended.")}},6000)}
     else if(st==="CHANNEL_ERROR"||st==="TIMED_OUT")toast("Couldn't reach the game server.")});render()}
@@ -1332,6 +1339,7 @@ function render(){const root=ROOT();if(!root)return;injectCSS();regLoot();
   const lg=root.querySelector(".pl-log");if(lg&&atBottom)lg.scrollTop=lg.scrollHeight;
   const he=root.querySelector(".pl-hand");if(he){he.scrollLeft=hs;handOvf(he);he.addEventListener("scroll",()=>handOvf(he),{passive:true})}
   try{gameFx(s)}catch(e){console.warn(e)}
+  try{if(window.CQFx)CQFx.feed(s,U.gameKey)}catch(e){console.warn(e)} /* Dec 2: play the engine's events (s.ev) over the board: lunges, floating numbers, card casts, the round banner */
   try{MUS.sync(true)}catch(e){}
   try{if(window.CQPop)CQPop.redraw()}catch(e){}
   hcPopHide();
@@ -1510,7 +1518,7 @@ function zoneHTML(s,pid,opts){const pl=s.p[pid];const mine=pid===U.me;arrSync(s)
       ${auraBarHTML(s,pl)}<span class="res gold" title="Gold: earned at Dusk, spent in Town"><i class="coin" aria-hidden="true"></i> <b>${pl.gold}</b> Gold</span>
       ${mine?"":turnCounts(s,pid).join("")}${s.passed[pid]&&s.phase==="battle"?'<span class="res">Passed</span>':""}
       ${pc?`<button class="btn sm" data-pa="pick" data-u="P${pid}" style="outline:3px solid var(--warn)">Target ${esc(pl.name)}'s party</button>`:""}
-      <span class="pl-piles">${(pl.stall||[]).length?`<span class="res" title="Set aside with stall counters: ${esc(pl.stall.map(c=>E.stName(c)+(c.n>0?` (${c.n} stall counter${c.n>1?"s":""})`:" (ready to play free)")).join(", "))}">Stalled <b>${pl.stall.length}</b></span>`:""}<button class="res echo-z${pl.echo.length?" on":""}" data-pa="echo" data-p="${pid}" title="${pl.echo.length?"Echo cards replay at the next Dawn. Click to see the order.":"No Echo cards"}">Echo <b>${pl.echo.length}</b></button><span class="res">Hand <b>${pl.hand.length}</b></span><span class="res">Library <b>${pl.lib.length}</b></span>
+      <span class="pl-piles">${(pl.stall||[]).length?`<span class="res" title="Set aside with stall counters: ${esc(pl.stall.map(c=>E.stName(c)+(c.n>0?` (${c.n} stall counter${c.n>1?"s":""})`:" (ready to play free)")).join(", "))}">Stalled <b>${pl.stall.length}</b></span>`:""}<button class="res echo-z${pl.echo.length?" on":""}" data-pa="echo" data-p="${pid}" title="${pl.echo.length?"Echo cards replay at the next Dawn. Click to see the order.":"No Echo cards"}">Echo <b>${pl.echo.length}</b></button><span class="res" data-fx="hand" data-p="${pid}">Hand <b>${pl.hand.length}</b></span><span class="res">Library <b>${pl.lib.length}</b></span>
       <button class="res" data-pa="disc" data-p="${pid}">Discard <b>${pl.disc.length}</b></button>${pl.exile.length?`<button class="res" data-pa="exile" data-p="${pid}">Exile <b>${pl.exile.length}</b></button>`:""}</span></div>
     <div class="pl-row"><span class="lbl">Battlefield</span>${bf}</div>
     <div class="pl-row"><span class="lbl">Inventory ${pl.inv.length}/${slots}</span>${inv.join("")}</div>${zacts}</div></div>

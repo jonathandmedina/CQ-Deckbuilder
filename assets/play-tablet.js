@@ -208,7 +208,7 @@ let skipOnce=false;
 function showPop(ob,a,src){hidePop();const p=document.createElement("div");p.className="tb-pop";p.dataset.u=a.uid;
   /* the bar sits outside the board (which redraws), and each button presses the matching real button */
   const real=[...src.querySelectorAll("button")];
-  p.innerHTML=`<span class="tb-who">${a.name}'s actions</span>`+real.map((b,i)=>{const c=b.cloneNode(true);c.removeAttribute("data-pa");c.removeAttribute("id");c.dataset.tbi=i;return c.outerHTML}).join("")+'<button type="button" class="btn" data-tbx="info">Details</button>';
+  p.innerHTML=`<span class="tb-who">${String(a.name).replace(/[&<>"']/g,m=>"&#"+m.charCodeAt(0)+";")}'s actions</span>`+real.map((b,i)=>{const c=b.cloneNode(true);c.removeAttribute("data-pa");c.removeAttribute("id");c.dataset.tbi=i;return c.outerHTML}).join("")+'<button type="button" class="btn" data-tbx="info">Details</button>';
   p.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;e.stopPropagation();const uid=p.dataset.u;hidePop();
     if(b.dataset.tbx==="info"){const o=document.querySelector(`#play-root [data-pa="obj"][data-u="${uid}"]`);if(o){skipOnce=true;o.click();skipOnce=false}return}
     const s2=document.querySelector("#play-root .zs-acts");const r=s2&&s2.querySelectorAll("button")[+b.dataset.tbi];if(r&&!r.disabled)r.click()});

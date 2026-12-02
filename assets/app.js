@@ -117,6 +117,8 @@ const RENAMES=(typeof CARD_RENAMES!=="undefined")?CARD_RENAMES:{};
 const BARD_SWAP_CUTOFF=Date.parse("2026-11-19T05:48:00Z");
 function fixBardSwap(d){if(!d||!Array.isArray(d.heroes)||(d.updated||0)>=BARD_SWAP_CUTOFF)return false;const A="h:Songweaver",B="h:Echo Performer";
   if(!d.heroes.some(h=>h===A||h===B))return false;d.heroes=d.heroes.map(h=>h===A?B:h===B?A:h);d.updated=BARD_SWAP_CUTOFF+1;return true}
+/* Dec 2: a deck another player published is drawn in list views that print the copy count as-is. Make every count a whole number from 1 to 99 and every Hero an id string before the deck reaches a view. */
+function cleanDeck(d){if(!d||typeof d!=="object")return null;const qty=c=>{const o={};if(c&&typeof c==="object"&&!Array.isArray(c))for(const k of Object.keys(c)){const n=typeof c[k]==="number"||typeof c[k]==="string"?Math.min(99,Math.floor(+c[k])):0;if(n>=1)o[k]=n}return o};const hs=h=>(Array.isArray(h)?h:[]).filter(x=>typeof x==="string");d.heroes=hs(d.heroes);d.cards=qty(d.cards);if(d.side!=null)d.side=d.side&&typeof d.side==="object"?{heroes:hs(d.side.heroes),cards:qty(d.side.cards)}:{heroes:[],cards:{}};return d}
 function fixRenames(d){if(!d)return false;let ch=fixBardSwap(d);const c=d.cards||{};
   for(const o in RENAMES){if(c[o]!=null){const n=RENAMES[o];c[n]=Math.min(3,(c[n]||0)+c[o]);delete c[o];ch=true}}
   if(Array.isArray(d.heroes))d.heroes=d.heroes.map(h=>{if(!h)return null;const nm=String(h).replace(/^h:/,"");if(RENAMES[nm]){ch=true;return"h:"+RENAMES[nm]}if(typeof DEPRECATED_HEROES!=="undefined"&&DEPRECATED_HEROES.some(r=>r[0]===nm)){ch=true;return null}/* Update 40: a deprecated Hero leaves the deck (its slot opens) */return h});
@@ -931,7 +933,7 @@ async function loadBest(){if(!SB){S.best={at:Date.now(),rows:[],err:"off"};rende
   S.best=Object.assign({},S.best||{},{loading:true,at:Date.now()});
   const{data,error}=await SB.from("deck_leaderboard").select("*").gt("win_pct",BEST_MIN_PCT).order("win_pct",{ascending:false}).order("games",{ascending:false}).limit(200);
   S.best={at:Date.now(),rows:error?[]:(data||[]),err:error?error.message:null,loading:false};if(S.view==="best")render()}
-function bestDeck(r){const d={id:"best:"+r.deck_key,name:r.deck_name||"Untitled deck",heroes:(r.heroes||[]).slice(0,3),cards:{...(r.cards||{})}};fixRenames(d);return d}
+function bestDeck(r){const d={id:"best:"+r.deck_key,name:r.deck_name||"Untitled deck",heroes:r.heroes,cards:r.cards};cleanDeck(d);d.heroes=d.heroes.slice(0,3);fixRenames(d);return d}
 /* update 27: Decklists show the deck's three Heroes as pixel face avatars, with the class icon and Hero name under each (click to inspect) */
 function deckFacesHTML(hs){return`<div class="dl-faces">${hs.map(h=>`<button type="button" class="dl-face" style="--cc:${cc(h.cls)}" data-act="inspect" data-id="${esc(h.id)}" title="${esc(h.name)} · ${esc(h.cls)} Hero">
   <span class="dl-av"><img src="${ICON_BASE}art/hero-pix/${artKey(h.name)}-pix.png?v=${ART_VER}" alt="" width="207" height="167" loading="lazy" decoding="async"></span>
@@ -966,7 +968,7 @@ async function loadCommunity(){if(!SB){S.comm={at:Date.now(),rows:[],recent:[],e
   if(S.view==="community"||S.view==="decks")render()}
 async function loadMineShared(){if(!SB||!S.uid)return;const{data,error}=await SB.from("community_decks").select("id,deck_id").eq("user_id",S.uid);
   S.commMine=new Map(error?[]:(data||[]).map(x=>[x.deck_id,x.id]));S.commErr=error?error.message:null;if(S.view==="decks")render()}
-function commDeck(r){const d={id:"comm:"+r.id,name:r.name||"Untitled deck",heroes:(r.heroes||[]).slice(0,3),cards:{...(r.cards||{})}};fixRenames(d);return d}
+function commDeck(r){const d={id:"comm:"+r.id,name:r.name||"Untitled deck",heroes:r.heroes,cards:r.cards};cleanDeck(d);d.heroes=d.heroes.slice(0,3);fixRenames(d);return d}
 function commCard(r){const d=commDeck(r);const hs=d.heroes.map(h=>BYID.get(h)).filter(Boolean);const mine=S.uid&&r.user_id===S.uid;
   return`<article class="deck best comm">
     <div class="best-h"><h3>${esc(d.name)}</h3>${mine?'<span class="tag-mine">Yours</span>':""}</div>

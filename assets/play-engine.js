@@ -113,6 +113,13 @@ function trialsTargetOk(s,pid,o){if(!s.trials||!o||!o.spawn||isBoss(s,pid)||o.fl
   return!s.p[s.trials.boss].bf.some(x=>x.kind==="summon"&&x.spawn&&x.fl.vs===pid&&!x.dead)}
 E.trialsTargetOk=trialsTargetOk;
 function log(s,m,pid){s.logN=(s.logN||0)+1;s.log.push({n:s.logN,r:s.round,m,p:pid==null?-1:pid});if(s.log.length>4000)s.log.splice(0,s.log.length-4000)}
+/* Dec 2: what just happened, as a short numbered list of typed events, so the board can animate it instead of guessing from log text.
+   k is the kind: atk (a attacks t, b = band members), dmg (v damage got through to t; 0 = blocked or prevented; c = combat; by = the unit that dealt it),
+   lose (t loses v HP), heal, play (card id, or null for a Hidden card; t = the units it targets), draw (v cards; never which), lvl, die, sum (a new summon), st (status s).
+   Only what every player can already see goes in here: uids of Heroes and summons, never of cards in a hand, a library or face down. Kept to the last 60. */
+function ev(s,e){s.evN=(s.evN||0)+1;e.n=s.evN;(s.ev||(s.ev=[])).push(e);if(s.ev.length>60)s.ev.splice(0,s.ev.length-60)}
+const onBoard=(s,u)=>{const f=typeof u==="string"&&find(s,u);return !!f&&(f.o.kind==="hero"||f.o.kind==="summon")};
+const evBy=src=>src&&(src.kind==="hero"||src.kind==="summon")&&src.uid!=null?src.uid:null;
 E.log=log;
 const def=o=>DB[o.id]||TOK[o.name]||{};E.def=def;
 
@@ -120,7 +127,7 @@ const def=o=>DB[o.id]||TOK[o.name]||{};E.def=def;
 function mkHero(s,pid,id){const d=DB[id];return{uid:nid(s),kind:"hero",id,name:d.name,cls:d.cls,owner:pid,base:{str:d.str,def:d.def,aura:d.aura,hp:d.hp},dmg:0,lvl:0,bon:{str:0,def:0,aura:0},ex:false,dead:false,surr:false,med:false,keepMed:true,plus:0,st:{burn:0,poison:0,wound:0,confuse:0,stun:0},eq:{Head:null,Chest:null,Arms:null,Legs:null,Feet:null,Accessory:null,H1:null,H2:null},ench:[],mods:[],guard:0,eqGuard:0,stepped:false,leveled:false,attacks:0,fl:{}}}
 function mkCard(s,pid,id){return{uid:nid(s),id,owner:pid}}
 E.newGame=function(cfg){if(cfg.trials)return newTrial(cfg);
-  const s={v:1,nx:0,rng:(cfg.seed>>>0)||((Math.random()*2**31)|0),round:0,phase:"mull",init:0,pos:0,prio:0,acted:[false,false],passed:[false,false],
+  const s={v:1,nx:0,rng:cfg.seed!=null?cfg.seed>>>0:((Math.random()*2**31)|0),round:0,phase:"mull",init:0,pos:0,prio:0,acted:[false,false],passed:[false,false],
     p:[],pend:[],cur:null,qatk:null,bonus:null,town:null,over:false,winner:null,log:[],seq:0,dawnDone:[false,false],lastCard:null,
     stats:{dmg:[{},{}],prev:[{},{}],heal:[{},{}],start:[[],[]]}};
   cfg.players.forEach((pc,pid)=>{
@@ -141,7 +148,7 @@ E.newGame=function(cfg){if(cfg.trials)return newTrial(cfg);
 function newTrial(cfg){const tc=cfg.trials;const list=(tc.parties||[]).map((x,i)=>x&&x.deck?x:{name:i?`Helper ${i}`:"You",ai:i>0,deck:x});const n=list.length;
   if(n<2||n>4)throw new Error("A Trial needs 2 to 4 parties.");
   const side=()=>Array.from({length:n+1},()=>({}));
-  const s={v:1,nx:0,rng:(cfg.seed>>>0)||((Math.random()*2**31)|0),round:0,phase:"mull",init:0,pos:0,prio:0,acted:Array(n+1).fill(false),passed:Array(n+1).fill(false),
+  const s={v:1,nx:0,rng:cfg.seed!=null?cfg.seed>>>0:((Math.random()*2**31)|0),round:0,phase:"mull",init:0,pos:0,prio:0,acted:Array(n+1).fill(false),passed:Array(n+1).fill(false),
     p:[],pend:[],cur:null,qatk:null,bonus:null,town:null,over:false,winner:null,log:[],seq:0,dawnDone:Array(n+1).fill(false),lastCard:null,
     stats:{dmg:side(),prev:side(),heal:side(),start:Array.from({length:n+1},()=>[])},trials:{trial:tc.trial||1,boss:n,parties:n,bossDone:false}};
   list.forEach((pc,pid)=>{const pl=newSide(s,pid,pc.name||(pid?`Helper ${pid}`:"You"),!!pc.ai,pc.deck.heroes.map(h=>mkHero(s,pid,h)),pc.deck.name||"");
@@ -164,13 +171,23 @@ function mkBossHero(s,name,hp,defn,str){const id="boss:"+name;if(!DB[id])DB[id]=
   const h=mkHero(s,s.trials.boss,id);h.base.hp=hp;h.base.def=defn||0;h.base.str=str||0;h.boss=true;return h}
 E.mkBossHero=mkBossHero;
 E.validateDeck=function(d,opt){const tr=!!(opt&&opt.trials);
-  const out=[];const nh=d&&d.heroes?d.heroes.filter(Boolean).length:0;if(tr?nh!==2:(!d||!d.heroes||d.heroes.length!==3))out.push(tr?"Trials parties need 2 Heroes.":"Needs 3 Heroes.");
+  /* Dec 2: a list can come from another browser (online rooms), so check its shape before its contents */
+  if(!d||typeof d!=="object"||!Array.isArray(d.heroes)||(d.cards!=null&&(typeof d.cards!=="object"||Array.isArray(d.cards))))return["That isn't a deck list."];
+  const out=[];d.heroes.filter(Boolean).forEach(h=>{const x=DB[h];if(!x||x.kind!=="hero")out.push(`Unknown Hero ${String(h).replace(/^h:/,"").slice(0,40)}`)});
+  for(const[id,q]of Object.entries(d.cards||{})){if(!Number.isInteger(q)||q<1)out.push(`${String(id).slice(0,40)}: the number of copies must be a whole number, 1 or more.`);else if(DB[id]&&DB[id].kind==="hero")out.push(`${DB[id].name} is a Hero, so it can't go in the deck.`)}
+  if(out.length)return out;
+  const nh=d&&d.heroes?d.heroes.filter(Boolean).length:0;if(tr?nh!==2:(!d||!d.heroes||d.heroes.length!==3))out.push(tr?"Trials parties need 2 Heroes.":"Needs 3 Heroes.");
   (d&&d.heroes||[]).filter(Boolean).forEach(h=>{const x=DB[h];if(x&&x.dep)out.push(`${x.name} is deprecated (removed from play).`)}); /* Update 40 */
   let t=0;for(const[id,q]of Object.entries(d.cards||{})){if(!DB[id])out.push(`Unknown card ${id}`);else if(DB[id].dep)out.push(`${id} is deprecated (removed from play).`);t+=q}
   for(const[id,q]of Object.entries(d.cards||{})){const c=DB[id];if(c&&q>(c.sup==="Legendary"?1:3))out.push(`${id}: ${c.sup==="Legendary"?"Legendary, only 1 allowed":"max 3 copies"}.`)}
   if(t<50)out.push(`Deck has ${t} cards (needs at least 50).`);return out};
 /* Nov 24: Best-of-3 sideboards. d.side={heroes:["h:Name"],cards:{id:n}}: up to 10 cards counting a Hero, at most 1 Hero, copy limits shared with the deck */
-E.validateSide=function(d){const out=[],sd=d&&d.side;if(!sd)return out;const hs=(sd.heroes||[]).filter(Boolean);let t=hs.length;
+E.validateSide=function(d){const out=[],sd=d&&d.side;if(!sd)return out;
+  /* Dec 2: shape first (the list can come from another browser) */
+  if(typeof sd!=="object"||Array.isArray(sd)||(sd.heroes!=null&&!Array.isArray(sd.heroes))||(sd.cards!=null&&(typeof sd.cards!=="object"||Array.isArray(sd.cards))))return["That isn't a sideboard."];
+  for(const[id,q]of Object.entries(sd.cards||{}))if(!Number.isInteger(q)||q<1)return[`${String(id).slice(0,40)}: the number of copies must be a whole number, 1 or more.`];
+  if((sd.heroes||[]).some(h=>h&&(typeof h!=="string"||!DB[h]||DB[h].kind!=="hero")))return["Unknown Hero in the sideboard."];
+  const hs=(sd.heroes||[]).filter(Boolean);let t=hs.length;
   if(hs.length>1)out.push("The sideboard can hold only 1 Hero.");hs.forEach(h=>{if(!DB[h])out.push(`Unknown Hero ${h}`);else if(DB[h].dep)out.push(`${DB[h].name} is deprecated (removed from play).`);if((d.heroes||[]).includes(h))out.push(`${String(h).replace(/^h:/,"")} is in the party and the sideboard.`)});
   for(const[id,q]of Object.entries(sd.cards||{})){t+=q;const c=DB[id];if(!c){out.push(`Unknown card ${id}`);continue}if(c.dep)out.push(`${id} is deprecated (removed from play).`);
     if(q+((d.cards||{})[id]||0)>(c.sup==="Legendary"?1:3))out.push(`${id}: ${c.sup==="Legendary"?"Legendary, 1 copy between deck and sideboard":"3 copies at most between deck and sideboard"}.`)}
@@ -186,7 +203,8 @@ function find(s,uid){
     for(const o of pl.bf){if(o.uid===uid)return{o,pid,zone:"bf"};
       /* Update 51: a summon can carry enchantments (Mark of Doom); "hero" here is the enchanted object */
       for(const e of (o.ench||[]))if(e.uid===uid)return{o:e,pid:e.ctrl!=null?e.ctrl:e.owner,zone:"ench",hero:o}}
-    for(const o of pl.inv)if(o.uid===uid)return{o,pid,zone:"inv"};
+    for(const o of pl.inv){if(o.uid===uid)return{o,pid,zone:"inv"};
+      for(const e of (o.ench||[]))if(e.uid===uid)return{o:e,pid:e.ctrl!=null?e.ctrl:e.owner,zone:"ench",hero:o}} /* Dec 2: a Doll can carry Mark of Doom too */
     for(const o of pl.hand)if(o.uid===uid)return{o,pid,zone:"hand"};
   }return null}
 E.find=find;E.allObjs=allObjs;
@@ -306,13 +324,14 @@ function draw(s,pid,n,quiet){const pl=P(s,pid);let got=0;
   for(let i=0;i<n;i++){if(!pl.lib.length){deckOut(s,pid);break}
     pl.hand.push(pl.lib.pop());got++;
     if(s.phase==="battle"&&invHas(pl,"Healing Relic")){for(let k=invCount(pl,"Healing Relic");k>0;k--){const t=autoTarget(s,pid,"healAlly");if(t)heal(s,{name:"Healing Relic",ctrl:pid},t,1,pid)}} /* Nov 17: each copy triggers */}
+  if(got)ev(s,{k:"draw",pid,v:got});
   if(!quiet&&got)log(s,`${pl.name} draws ${got} card${got===1?"":"s"}.`,pid);return got}
 E.draw=draw;
 function addStatus(s,o,k,n){if(!o||o.dead||!o.st)return;
   if(o.kind==="hero"&&o.fl&&o.fl.noStatusRound===s.round){log(s,`${o.name} can't have status counters this turn (Protect Rune).`);return} /* Set 3 */
   if(o.kind==="hero"&&o.name==="Morwen Duskbane"){log(s,`${o.name} can't have status counters.`);return} /* Set 3 */
   if(o.boss&&k==="confuse"){log(s,`${o.name} can't be Confused (boss).`);return} /* Trials: Confuse does nothing to the boss */
-  if(k==="stun"&&o.kind==="hero"&&E.cantStun&&E.cantStun(s,o)){log(s,`${o.name} can't be Stunned.`);return}o.st[k]=(o.st[k]||0)+(n||1);log(s,`${o.name} is ${E.STATUS_NAME[k]}${n>1?` (+${n})`:""}.`)}
+  if(k==="stun"&&o.kind==="hero"&&E.cantStun&&E.cantStun(s,o)){log(s,`${o.name} can't be Stunned.`);return}o.st[k]=(o.st[k]||0)+(n||1);ev(s,{k:"st",t:o.uid,s:k,v:n||1});log(s,`${o.name} is ${E.STATUS_NAME[k]}${n>1?` (+${n})`:""}.`)}
 E.addStatus=addStatus;
 /* ---------- game stats: damage dealt, damage prevented and healing done, credited to the card / ability / attack ---------- */
 let CUR_SRC=null;let CUR_S=null;/* update 23: state of the action being resolved (Embolden needs it inside addMod) *//* name of the card, item, ability or Hidden card currently resolving */
@@ -405,7 +424,7 @@ function pay(s,pid,actor,amt){const pl=P(s,pid);pl.aura-=amt;if(amt<=0||!actor||
 E.pay=pay;
 /* " (13/16 HP)" after a life total changes */
 function hpTag(s,o){if(!o||(o.kind!=="hero"&&o.kind!=="summon"))return"";const m=maxHp(s,o);return` (${Math.max(0,m-(o.dmg||0))}/${m} HP)`}
-function loseHp(s,o,n,why){if(!o||o.dead||n<=0)return;o.dmg=(o.dmg||0)+n;o.lastHit={blight:false,by:null}; /* Set 3: HP loss is never a Blight kill */log(s,`${o.name} loses ${n} HP${why?` (${why})`:""}.${hpTag(s,o)}`);checkDeaths(s)}
+function loseHp(s,o,n,why){if(!o||o.dead||n<=0)return;o.dmg=(o.dmg||0)+n;ev(s,{k:"lose",t:o.uid,v:n});o.lastHit={blight:false,by:null}; /* Set 3: HP loss is never a Blight kill */log(s,`${o.name} loses ${n} HP${why?` (${why})`:""}.${hpTag(s,o)}`);checkDeaths(s)}
 E.loseHp=loseHp;
 /* heal: pid = player whose source makes the heal (null for the Inn). An inverted heal is not a heal. */
 function heal(s,healer,o,n,pid){
@@ -415,7 +434,7 @@ function heal(s,healer,o,n,pid){
   const oc=ctrl(s,o);
   if(src!=null&&!sameTeam(s,oc,src)&&invHas(P(s,src),"Inversion Stone")){log(s,`Inversion Stone turns the heal on ${o.name} into ${n} Light damage.`);damage(s,{name:"Inversion Stone"},o,n,{card:true,type:"Light",noTrig:true});return 0}
   if(o.fl&&o.fl.falseCure===s.round){/* Update 44: lasts until end of turn, every heal (like Inversion Stone) */log(s,`False Cure: the heal on ${o.name} becomes HP loss.`);loseHp(s,o,n,"False Cure");return 0}
-  const h=Math.min(n,o.dmg||0);o.dmg-=h;if(h>0)log(s,`${o.name} heals ${h} HP.${hpTag(s,o)}`);
+  const h=Math.min(n,o.dmg||0);o.dmg-=h;if(h>0)ev(s,{k:"heal",t:o.uid,v:h});if(h>0)log(s,`${o.name} heals ${h} HP.${hpTag(s,o)}`);
   if(h>0&&src!=null){const sp=P(s,src);sp.t.healed=(sp.t.healed||0)+h;stat(s,"heal",src,CUR_SRC||(healer&&healer.name)||"Heal",h)}
   if(h>0&&healer&&healer.kind==="hero"&&!healer.dead&&healer.name==="Radiant Oracle"&&h>=3)draw(s,healer.owner,1);
   /* Lightbringer L6: whenever you heal (any heal your side makes, not the Inn), deal that much Light damage */
@@ -438,10 +457,10 @@ function blightHit(s,src,o){if(o.blight)return true;
 E.blightHit=blightHit;
 /* damage: o={combat,spell,pierce,ignoreDef,card,actor,type,noTrig,blight} returns damage dealt */
 function damage(s,src,tgt,amt,o){o=o||{};if(!tgt||tgt.dead)return 0;
-  if(tgt.imp||(tgt.kind==="hero"&&hasEqN(tgt,"Dragonscale Scale"))){log(s,`${tgt.name} can't be dealt damage (Impervious).`);return 0} /* Set 2 Impervious (Revenants; a Hero wearing Dragonscale Scale) */
-  if(tgt.kind==="hero"&&tgt.fl.noDmgRound===s.round&&!o.status){log(s,`${tgt.name} takes no damage (prevented).`);stat(s,"prev",tgt.owner,tgt.fl.noDmgBy||"Damage prevention",amt);return 0}
+  if(tgt.imp||(tgt.kind==="hero"&&hasEqN(tgt,"Dragonscale Scale"))){log(s,`${tgt.name} can't be dealt damage (Impervious).`);ev(s,{k:"dmg",t:tgt.uid,v:0,by:evBy(src),c:o.combat?1:0});return 0} /* Set 2 Impervious (Revenants; a Hero wearing Dragonscale Scale) */
+  if(tgt.kind==="hero"&&tgt.fl.noDmgRound===s.round&&!o.status){log(s,`${tgt.name} takes no damage (prevented).`);stat(s,"prev",tgt.owner,tgt.fl.noDmgBy||"Damage prevention",amt);ev(s,{k:"dmg",t:tgt.uid,v:0,by:evBy(src),c:o.combat?1:0});return 0}
   let a=Math.max(0,amt);
-  if(tgt.kind==="hero"){const tp=P(s,tgt.owner);if(tp.fl.preventNext&&(o.card||o.combat)&&!sameTeam(s,ctrl(s,src||tgt),tgt.owner)){tp.fl.preventNext=false;log(s,`Smoke Trail Arrow prevents the damage to ${tgt.name}.`);stat(s,"prev",tgt.owner,"Smoke Trail Arrow",amt);return 0}
+  if(tgt.kind==="hero"){const tp=P(s,tgt.owner);if(tp.fl.preventNext&&(o.card||o.combat)&&!sameTeam(s,ctrl(s,src||tgt),tgt.owner)){tp.fl.preventNext=false;log(s,`Smoke Trail Arrow prevents the damage to ${tgt.name}.`);stat(s,"prev",tgt.owner,"Smoke Trail Arrow",amt);ev(s,{k:"dmg",t:tgt.uid,v:0,by:evBy(src),c:o.combat?1:0});return 0}
     let g=tgt.guard;const ga=Math.min(g,a);tgt.guard-=ga;a-=ga;const ge=Math.min(tgt.eqGuard,a);tgt.eqGuard-=ge;a-=ge;
     if(ga>0)creditGuard(s,tgt,ga);if(ge>0){const ge1=eqList(tgt).find(e=>/Guard 1/.test(def(e).rules||""));stat(s,"prev",tgt.owner,ge1?ge1.name:"Equipment Guard",ge)}}
   if(src&&src.kind==="hero"&&tgt.kind==="summon"&&hasEqN(src,"Silver Edge"))a*=2; /* Set 2 Silver Edge: double damage to summons */
@@ -453,11 +472,11 @@ function damage(s,src,tgt,amt,o){o=o||{};if(!tgt||tgt.dead)return 0;
   if(pierce>0&&!o.ignoreDef)dealt=Math.max(dealt,Math.min(pierce,a));
   /* Update 53: Rebuke prevents the damage to the friendly Hero it covers and deals that much Light damage to a target enemy */
   if(dealt>0&&tgt.kind==="hero"&&tgt.fl.rebuke&&tgt.fl.rebuke.round===s.round&&!o.status&&!sameTeam(s,ctrl(s,src||tgt),tgt.owner)){const rp=tgt.fl.rebuke.pid;tgt.fl.rebuke=null;
-    log(s,`Rebuke prevents ${dealt} damage to ${tgt.name}.`,rp);stat(s,"prev",tgt.owner,"Rebuke",dealt);
+    log(s,`Rebuke prevents ${dealt} damage to ${tgt.name}.`,rp);stat(s,"prev",tgt.owner,"Rebuke",dealt);ev(s,{k:"dmg",t:tgt.uid,v:0,by:evBy(src),c:o.combat?1:0});
     const es=[...living(P(s,oppOf(s,rp))),...P(s,oppOf(s,rp)).bf.filter(x=>x.kind==="summon"&&!x.dead)];
     if(es.length)ask(s,rp,`Rebuke: deal ${dealt} Light damage to target enemy`,es.map(e=>({label:e.name+(e.kind==="summon"?" (summon)":""),v:e.uid})),"rebuke",{n:dealt});return 0}
   if(dealt>0){const w=wardFor(s,tgt);if(w){w.prot--;log(s,`Warded Cloak prevents ${dealt} damage to ${tgt.name} (${w.prot} protection counter${w.prot===1?"":"s"} left).`);stat(s,"prev",tgt.owner,"Warded Cloak",dealt);dealt=0;a=0}}
-  tgt.dmg=(tgt.dmg||0)+dealt;
+  tgt.dmg=(tgt.dmg||0)+dealt;ev(s,{k:"dmg",t:tgt.uid,v:dealt,by:evBy(src),c:o.combat?1:0});
   /* Set 3: remember the last hit, so the killing blow decides Blight and Soul Harvester kills */if(dealt>0&&(tgt.kind==="hero"||tgt.kind==="summon"))tgt.lastHit={blight:blightHit(s,src,o),by:src&&src.uid!=null?src.uid:null};
   if(!o.ignoreDef&&a>dealt)creditDef(s,tgt,a-dealt);
   if(dealt>0){s.dmgTo=s.dmgTo||null;if(s.dmgTo){const sd=ctrl(s,tgt);s.dmgTo[sd]=(s.dmgTo[sd]||0)+dealt}}
@@ -539,7 +558,7 @@ function dyingWindow(s,h){if(h.fl.dyingDone||s.over||isBoss(s,h.owner))return fa
   if(windowFor(s,h.owner,tr)){s.pend.unshift({type:"window",pid:h.owner,trig:tr,cont:{k:"dying",hero:h.uid,stage:1},mods:{}});log(s,`${h.name} is about to die. ${P(s,h.owner).name} may respond with a Hidden card…`);return true}
   if(windowFor(s,oppOf(s,h.owner),tr)){s.pend.unshift({type:"window",pid:oppOf(s,h.owner),trig:tr,cont:{k:"dying",hero:h.uid,stage:2},mods:{}});log(s,`${h.name} is about to die. ${P(s,oppOf(s,h.owner)).name} may respond with a Hidden card…`);return true}
   return false}
-function die(s,h){const pl=P(s,h.owner);h.fl.dyingDone=false;pl.t.died=(pl.t.died||[]).concat([h.uid]);
+function die(s,h){const pl=P(s,h.owner);ev(s,{k:"die",t:h.uid});h.fl.dyingDone=false;pl.t.died=(pl.t.died||[]).concat([h.uid]);
   h.dead=true;h.dmg=maxHp(s,h);h.ex=false;h.med=false;h.plus=0;h.mods=[];h.guard=0;h.gsrc=[];h.eqGuard=0;STATUS.forEach(k=>h.st[k]=0);
   if(h.hc){h.surr=true;log(s,`☠ ${h.name} is destroyed (Hero Construct: it can't be revived or surrendered).`,h.owner)}
   else if(hasBlight(h)||(h.lastHit&&h.lastHit.blight)||(h.ench||[]).some(e=>e.name==="Curse of Nothingness")){h.surr=true;h.noSoul=true;log(s,`☠ ${h.name} dies. ${hasBlight(h)?"It has no soul (Blight)":"Its soul is lost to Blight"}: it can't be revived or surrendered.`,h.owner)}
@@ -576,7 +595,7 @@ function destroyObj(s,o,exile,why){const f=find(s,o.uid);if(!f)return;const pl=P
   /* Set 2 Impervious: destroy effects do nothing; it still dies at 0 HP, and sacrifice and exile work */
   if(o.imp&&!exile&&why!=="sac"&&hpOf(s,o)>0){log(s,`${o.name} can't be destroyed (Impervious).`);return}
   if(f.zone==="bf"){pl.bf.splice(pl.bf.indexOf(o),1);(o.ench||[]).forEach(e=>toDisc(s,e));if(o.ench)o.ench=[]}
-  else if(f.zone==="inv"){pl.inv.splice(pl.inv.indexOf(o),1)}
+  else if(f.zone==="inv"){pl.inv.splice(pl.inv.indexOf(o),1);(o.ench||[]).forEach(e=>toDisc(s,e));if(o.ench)o.ench=[]}
   else if(f.zone==="eq"){f.hero.eq[f.slot]=null;if(f.slot==="H1"&&f.hero.eq.H2==="2H")f.hero.eq.H2=null;
     if(o.name==="Sword of Eliazar"&&!exile){const m=makeSummon(s,f.pid,"Eliazar");if(isUp(s,o)){m.str+=1;m.hp+=1;log(s,`Upgraded Sword of Eliazar: Eliazar is ${m.str}/${m.hp}.`,f.pid)}}}
   else if(f.zone==="ench"){f.hero.ench.splice(f.hero.ench.indexOf(o),1)}
@@ -619,7 +638,7 @@ function checkWin(s){if(s.over)return;
 function makeSummon(s,pid,name,ready){const t=TOK[name]||{str:2,hp:2,sub:""};const o={uid:nid(s),kind:"summon",name,str:t.str,hp:t.hp,bdef:t.def||0,sub:t.sub||"",dmg:0,ex:!ready,ctrl:pid,owner:pid,tok:true,st:{burn:0,poison:0,wound:0,confuse:0,stun:0},mods:[],fl:{},ench:[]};
   if(/\bStealth\b/i.test(t.rules||""))o.stealth=true;
   if(/^Impervious\b/i.test(t.rules||""))o.imp=true; /* Set 2 Revenant */ /* update 29: summons that enter with Stealth (Woods Beast, Great Rootfolk) */
-  P(s,pid).bf.push(o);log(s,`${P(s,pid).name} summons ${/^[AEIOU]/.test(name)?"an":"a"} ${name} (${t.str}/${t.hp}).`,pid);
+  P(s,pid).bf.push(o);ev(s,{k:"sum",t:o.uid});log(s,`${P(s,pid).name} summons ${/^[AEIOU]/.test(name)?"an":"a"} ${name} (${t.str}/${t.hp}).`,pid);
   /* Barkborn: gains DEF equal to its HP until Dusk; stacks */
   {const pl=P(s,pid);const n=(/Barkborn/i.test(t.rules||"")?1:0)+(pl.t.nextBark||0)+(pl.t.allBark||0);pl.t.nextBark=0;
    if(n>0){addMod(o,{def:n*o.hp});log(s,`${name} has Barkborn${n>1?" ×"+n:""}: +${n*o.hp} DEF this turn.`,pid)}}
@@ -631,7 +650,7 @@ ASK.timeKat=(s,pid,pr,v)=>{for(const p2 of s.p){const c=(p2.stall||[]).find(x=>x
 function makePillar(s,pid,name){const o={uid:nid(s),kind:"pillar",name,ctrl:pid,owner:pid,tok:true};P(s,pid).bf.push(o);log(s,`${P(s,pid).name} conjures a ${name}.`,pid);return o}
 function makeEqToken(s,pid,name,x){const t=TOK[name];return{uid:nid(s),kind:"equip",id:null,name,cls:t.cls,region:t.region,pstr:t.str,pdef:0,cost:t.cost,owner:pid,tok:true,x:x||null}}
 E.makeSummon=makeSummon;E.makePillar=makePillar;E.makeEqToken=makeEqToken;
-E.makeDoll=(s,pid)=>{const o={uid:nid(s),kind:"doll",name:"Doll",dmg:0,owner:pid,tok:true,st:{burn:0,poison:0,wound:0,confuse:0,stun:0},mods:[]};toInv(s,pid,o);log(s,`${P(s,pid).name} creates a Doll.`,pid);return o};
+E.makeDoll=(s,pid)=>{const o={uid:nid(s),kind:"doll",name:"Doll",dmg:0,owner:pid,tok:true,st:{burn:0,poison:0,wound:0,confuse:0,stun:0},mods:[],ench:[]};toInv(s,pid,o);log(s,`${P(s,pid).name} creates a Doll.`,pid);return o};
 E.copySummon=(s,pid,o,bonus)=>{const c=makeSummon(s,pid,o.name);c.str=o.str+(bonus||0);c.hp=o.hp+(bonus||0);return c};
 
 /* ---------- equipment ---------- */
@@ -911,11 +930,18 @@ E.need=function(s,pid,a){const pl=P(s,pid);const actor=actorFor(s,pid);
 /* sc.tx(x): target slots that depend on X (Set 2: one "Revenant to sacrifice" slot per Revenant for Devastating Ritual) */
 function specsFor(sc,modes,x){let t=(sc.tx?sc.tx(x||0):(sc.t||[])).slice();if(sc.modes&&modes)modes.forEach(i=>{const m=sc.modes.opts[i];if(m&&m.t)t=t.concat(m.t)});return t}
 E.specsFor=specsFor;
+/* the "choose N" block an action's modes index into: a card's own, or an item's activated ability's */
+function modeSpec(s,pid,a){let sc=null;
+  if(["play","comboPlay","playStalled","fixPlay"].includes(a.type)){const c=findCardAnywhere(s,pid,a.uid);sc=c&&DB[c.id]&&SC()[DB[c.id].name]}
+  else if(a.type==="use"||a.type==="useFree"){const f=find(s,a.uid);const isc=f&&SC()[f.o.name||def(f.o).name];sc=isc&&isc.act}
+  return sc&&sc.modes||null}
 function labelFor(k){return({any:"any target",enemy:"enemy",ally:"ally",hero:"Hero",enemyHero:"enemy Hero",allyHero:"your Hero",summon:"summon",enemySummon:"enemy summon",allySummon:"your summon",item:"item",equip:"equipment",anyEquip:"equipment",enemyEquip:"enemy equipment",allyEquip:"your equipment",ench:"enchantment",pillar:"Pillar",allyPillar:"your Pillar",nonHero:"non-Hero object",player:"player",enemyPlayer:"opponent",deadAlly:"dead Hero",deadAny:"dead Hero",meditating:"Meditating Hero",allyHeroOther:"another of your Heroes",anyOther:"another target"})[k]||k}
 
 /* ---------- act() ---------- */
 function same(a,b){if(a.type!==b.type)return false;for(const k of["uid","att","stat","idx","hero","ch","i","n","x"])if(a[k]!==undefined&&a[k]!==b[k])return false;return true}
 E.act=function(s,pid,a){CUR_S=s;
+  /* Dec 2: E.act is the trust boundary (online, the host runs it on whatever a guest's browser sends): refuse anything that isn't a well-formed action */
+  if(!a||typeof a!=="object"||typeof a.type!=="string"||(a.targets!=null&&!Array.isArray(a.targets))||(a.modes!=null&&!Array.isArray(a.modes))||(a.picks!=null&&!Array.isArray(a.picks)))return{ok:false,err:"That isn't an action."};
   if(s.over)return{ok:false,err:"The game is over."};
   if(a.type==="concede"&&s.trials){if(pid!==0)return{ok:false,err:"Only your party can concede a Trial."};s.seq++;s.over=true;s.winner=s.trials.boss;s.conceded=pid;s.pend=[];s.cur=null;s.qatk=null;
     log(s,`${P(s,pid).name} concedes. The Trial is lost.`,pid);return{ok:true}}
@@ -923,7 +949,8 @@ E.act=function(s,pid,a){CUR_S=s;
     log(s,`${P(s,pid).name} concedes.`,pid);log(s,`🏆 ${P(s,oppOf(s,pid)).name} wins!`);return{ok:true}}
   const opts=E.options(s,pid);
   if(a.type==="play"&&P(s,pid).disc.some(c=>c.uid===a.uid)&&!opts.some(o=>o.type==="play"&&o.uid===a.uid))return{ok:false,err:"You can't play that card from your discard pile now."};
-  if(a.type==="play"){const ok=opts.some(o=>o.type==="play"&&findCardAnywhere(s,pid,o.uid)&&findCardAnywhere(s,pid,o.uid).id===(findCardAnywhere(s,pid,a.uid)||{}).id);if(!ok)return{ok:false,err:"You can't play that card now."}}
+  if(a.type==="play"){const hand0=P(s,pid).hand,hc=hand0.find(c=>c.uid===a.uid); /* Dec 2: the uid must be an offered card, or another copy in hand of an offered hand card (a same-named copy in the library or discard pile doesn't count) */
+    const ok=opts.some(o=>o.type==="play"&&(o.uid===a.uid||!!hc&&hand0.some(c=>c.uid===o.uid&&c.id===hc.id)));if(!ok)return{ok:false,err:"You can't play that card now."}}
   else if(!["fix","man","fixPlay","manDone","manCancel","scry","choose","wake","giveAction","echoOrder"].includes(a.type)&&!opts.some(o=>same(o,a)))return{ok:false,err:"That action isn't legal right now."};
   if(a.type==="fix"&&!(s.phase==="battle"&&s.prio===pid&&!s.pend.length))return{ok:false,err:"Rules fixes are made on your priority."};
   if(["man","fixPlay","manDone"].includes(a.type)&&!(s.pend[0]&&s.pend[0].type==="manual"&&s.pend[0].pid===pid))return{ok:false,err:"No manual resolution open."};
@@ -934,23 +961,34 @@ E.act=function(s,pid,a){CUR_S=s;
   if(a.type==="wake"){const wh=heroByUid(s,a.hero);if(!wh||wh.owner!==pid||!wh.med)return{ok:false,err:"That Hero isn't Meditating."}}
   if(a.type==="giveAction"&&s.trials)return{ok:false,err:"There's no opponent to give an action to in a Trial."};
   if(a.type==="giveAction"&&!(s.phase==="battle"&&(pid===0||pid===1)&&(s.pend.length?(s.pend[0].type==="manual"&&s.pend[0].pid===pid):s.prio===pid)))return{ok:false,err:"You can give an action on your priority or from your resolve-by-hand panel."};
+  /* Dec 2: "Choose two" means exactly that many different listed modes */
+  if(a.modes!=null){const mo=modeSpec(s,pid,a);if(mo){const k=Math.min(mo.n,mo.opts.length);
+    if(a.modes.length!==k||new Set(a.modes).size!==k||a.modes.some(i=>!Number.isInteger(i)||i<0||i>=mo.opts.length))return{ok:false,err:`Choose ${k} of the listed options.`}}}
   /* targets */
   const slots=E.need(s,pid,a);const tg=a.targets||[];
-  if(["play","comboPlay","playStalled","attack","ability","use","soul"].includes(a.type)){
+  if(["play","comboPlay","playStalled","attack","band","ability","use","useFree","eqAct","soul"].includes(a.type)){
     for(let i=0;i<slots.length;i++){const t=tg[i];if(t==null){if(slots[i].opt||!slots[i].cands.length)continue;return{ok:false,err:`Choose ${slots[i].label}.`}}
       if(!slots[i].cands.includes(t))return{ok:false,err:`Invalid target for ${slots[i].label}.`};
       if(slots[i].distinct&&tg.slice(0,i).includes(t))return{ok:false,err:"Choose different targets."}}
-    if(a.type==="attack"&&!slots[0].cands.length)return{ok:false,err:"There's nothing to attack."}}
+    if((a.type==="attack"||a.type==="band")&&!(slots[0]&&slots[0].cands.length))return{ok:false,err:"There's nothing to attack."}}
   if(a.type==="fixPlay"){const c=P(s,pid).hand.find(x=>x.uid===a.uid);if(!c)return{ok:false,err:"That card isn't in your hand."};const fh=fixHero(s,pid,a);if(!fh&&DB[c.id].kind==="equip")return{ok:false,err:"Choose one of your living Heroes to equip it."}}
   if(a.type==="manCancel"){const pr=s.pend[0];if(!(pr&&pr.type==="manual"&&pr.pid===pid&&s.undo&&pr.undoId===s.undo.id))return{ok:false,err:"Nothing to cancel."};
     const what=s.undo.what,keepLog=s.log;const snap=JSON.parse(s.undo.snap);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,snap);s.log=keepLog;s.seq=(s.seq||0)+2;
     log(s,`✋ ${P(s,pid).name} cancels ${what} (undone).`,pid);settle(s);return{ok:true}}
   /* remember the state before anything that may open a resolve-by-hand panel, so it can be canceled */
   const undoable=["play","comboPlay","use","ability","manualAbility","reveal","fix"].includes(a.type);
-  const snap=undoable?JSON.stringify(Object.assign({},s,{undo:null,log:[]})):null;const what=undoable?undoLabel(s,pid,a):null;
+  /* Dec 2: every action runs against a snapshot. If the rules code throws, the state goes back to exactly what it was and the
+     action is refused, instead of a half-applied state that reports success (a card paid for and then lost, for example). */
+  const snap=JSON.stringify(Object.assign({},s,{undo:null,log:[]}));const what=undoable?undoLabel(s,pid,a):null;
+  const undo0=s.undo,logN0=s.logN||0,pr0=s.pend[0];
+  const rollback=()=>{const keepLog=s.log;while(keepLog.length&&keepLog[keepLog.length-1].n>logN0)keepLog.pop();const b=JSON.parse(snap);Object.keys(s).forEach(k=>delete s[k]);Object.assign(s,b);s.log=keepLog;s.undo=undo0};
   s.seq++;
-  try{doAct(s,pid,a)}catch(err){log(s,"Engine error: "+(err&&err.message));if(root.console)console.error(err)}
-  settle(s);
+  try{doAct(s,pid,a);settle(s)}catch(err){const msg=String(err&&err.message||err);if(root.console)console.error(err);
+    rollback();
+    /* a choice prompt would throw again on any answer, so it is dropped; a response window or a resolve-by-hand panel has another way out (decline, done), so it stays */
+    if(pr0&&pr0.pid===pid&&pr0.type!=="window"&&pr0.type!=="manual"){s.pend.shift();s.seq++;log(s,`Engine error: ${msg} (skipped: ${pr0.title||pr0.type})`);
+      try{settle(s);s.undo=null;return{ok:true,warn:"A rules-engine error skipped that choice: "+msg}}catch(err2){rollback()}}
+    s.seq++;log(s,`Engine error: ${msg} (the action was undone)`);return{ok:false,err:"That hit a rules-engine error and was undone: "+msg}}
   const top=s.pend[0];
   if(undoable&&top&&top.type==="manual"&&top.pid===pid&&!top.undoId){top.undoId=s.seq;s.undo={id:s.seq,snap,what}}
   else if(!(s.undo&&s.pend.some(p=>p.type==="manual"&&p.undoId===s.undo.id)))s.undo=null;
@@ -1061,7 +1099,7 @@ function doAct(s,pid,a){const pl=P(s,pid);
 /* Set 2 Skeleton Key: the next Town action costs no Gold */
 function townCost(s,pid,n){const pl=P(s,pid);if(pl.fl.freeTown){pl.fl.freeTown=false;log(s,`Skeleton Key: this Town action costs no Gold.`,pid);return 0}return n}
 function arrested(h){return(h.ench||[]).some(e=>e.name==="Arrested Development")}
-function levelUp(s,h,stat,announce){if(h.lvl>=6)return;if(arrested(h)){log(s,`${h.name} can't level up (Arrested Development).`,h.owner);return}h.lvl++;log(s,`${h.name} reaches Level ${h.lvl}.`,h.owner);
+function levelUp(s,h,stat,announce){if(h.lvl>=6)return;if(arrested(h)){log(s,`${h.name} can't level up (Arrested Development).`,h.owner);return}h.lvl++;ev(s,{k:"lvl",t:h.uid,v:h.lvl});log(s,`${h.name} reaches Level ${h.lvl}.`,h.owner);
   /* Jess Naturecaller (Update 38; two Wolves since update 54): at Level 3 and Level 6, summon two 2/2 Wolves */
   if(h.name==="Jess Naturecaller"&&(h.lvl===3||h.lvl===6)&&!nulled(s,h.name)){log(s,`Jess Naturecaller reaches Level ${h.lvl}: summon two 2/2 Wolves.`,h.owner);for(let i=0;i<2;i++)makeSummon(s,h.owner,"Wolf",false)}
   if(h.name==="Thorncaller"&&h.lvl===6){const pl=P(s,h.owner);const sm=pl.bf.filter(o=>o.kind==="summon");if(sm.length)log(s,"Thorncaller: each friendly summon is duplicated.",h.owner);sm.forEach(o=>E.copySummon(s,h.owner,o))}
@@ -1225,7 +1263,8 @@ function playCard(s,pid,actor,uid,a,o){const pl=P(s,pid);
   /* Confused: targets are random among all legal */
   if(actor&&confused(actor)&&sc){const specs=specsFor(sc,a.modes,x);targets=specs.map((sp,i)=>{if(targets[i]==null)return null;const cs=candidates(s,pid,Object.assign({},sp,{k:sp.k.replace(/^(enemy|ally)/,"").replace(/^$/,"any").replace(/^Hero$/,"hero").replace(/^Summon$/,"summon")}),{actor,card:d});return cs.length?cs[ri(s,cs.length)]:targets[i]});log(s,`${actor.name} is Confused: targets are chosen at random.`)}
   if(d.sup!=="Hidden")log(s,`${actor?actor.name:pl.name} plays ${d.name}${o.combo?" (Combo)":o.free?" (free)":""}${cost?` for ${cost} Aura`:""}${targets.filter(Boolean).length?" → "+targets.filter(Boolean).map(t=>{const r=resolveTarget(s,t);return r?r.name:"?"}).join(", "):""}.`,pid);
-  if(d.sup!=="Hidden"){s.prevCard=s.lastCard;s.lastCard={id:c.id,pid,targets,modes:a.modes,x,round:s.round,type:d.type}}
+  ev(s,{k:"play",pid,a:actor?actor.uid:null,id:d.sup==="Hidden"?null:c.id,t:d.sup==="Hidden"?[]:targets.filter(u=>onBoard(s,u))});
+  if(d.sup!=="Hidden"){s.prevCard=s.lastCard;s.lastCard={id:c.id,pid,targets:(targets||[]).slice(),modes:a.modes?a.modes.slice():a.modes,x,round:s.round,type:d.type}} /* Dec 2: its own copies, so a later Redirect can't rewrite them through a shared list */
   if(d.type==="Song")pl.t.songs=(pl.t.songs||0)+1;
   if(d.sup!=="Hidden")countCombo(s,pid,actor,d);
   /* permanents */
@@ -1400,6 +1439,7 @@ function startAttack(s,pid,attUid,tgtUid,o){const f=find(s,attUid);if(!f)return;
   if(o.band){const mem=o.band.map(u=>find(s,u)).filter(Boolean).map(x=>x.o);mem.forEach(m=>{m.ex=true;m.attacks=(m.atkRound===s.round?m.attacks:0)+1;m.atkRound=s.round;if(m.fl&&m.fl.forceAtk)delete m.fl.forceAtk});
     const parts=[att,...mem].map(m=>`${m.name} ${dmgStr(s,m,tgt)}`);log(s,`⚔ Band attack on ${tgt.name}: ${parts.join(" + ")}${bandBonus(s,att,mem)?` + ${bandBonus(s,att,mem)} bonus`:""} = ${bandTotal(s,att,mem,tgt)} STR.`,pid)}
   else log(s,`⚔ ${att.name} attacks ${tgt.name}.`,pid);
+  ev(s,o.band?{k:"atk",pid,a:attUid,t:tgt.uid,b:o.band.filter(u=>onBoard(s,u))}:{k:"atk",pid,a:attUid,t:tgt.uid});
   /* Remey the Incredible (Hero Construct): whenever it attacks, deal 3 damage to all enemies (Heroes and summons of every opposing party) */
   if(att.kind==="hero"&&att.name==="Remey the Incredible"){log(s,`${att.name} attacks: 3 damage to all enemies.`,pid);
     s.p.forEach((p2,i)=>{if(sameTeam(s,pid,i))return;[...living(p2),...p2.bf.filter(o=>o.kind==="summon")].forEach(o=>damage(s,att,o,3,{card:true}))});if(s.over)return}
@@ -1477,8 +1517,8 @@ function runThen(s,pid,t){if(t.draw)draw(s,pid,t.draw)}
 /* choose: {pid,title,cards:[uid],from:'hand'|'lib'|'opHand'|'disc',min,max,op} */
 function pushChoose(s,pid,pr){if(!pr.cards.length)return;const show={};s.p.forEach(pl=>["hand","lib","disc"].forEach(z=>pl[z].forEach(c=>{if(pr.cards.includes(c.uid))show[c.uid]=c.id})));s.pend.unshift(Object.assign({type:"choose",pid,show},pr))}
 E.pushChoose=pushChoose;
-function finishChoose(s,pid,pr,picks){picks=picks.filter(u=>pr.cards.includes(u)).slice(0,pr.max);
-  if(picks.length<(pr.min||0))picks=pr.cards.slice(0,pr.min);
+function finishChoose(s,pid,pr,picks){picks=[...new Set(picks)].filter(u=>pr.cards.includes(u)).slice(0,pr.max); /* Dec 2: the same card picked twice counts once */
+  if(picks.length<(pr.min||0))picks=picks.concat(pr.cards.filter(u=>!picks.includes(u))).slice(0,pr.min);
   const ops=root.CQ_CHOOSE_OPS||{};const fn=ops[pr.op];if(fn)fn(s,pid,pr,picks)}
 
 /* ---------- manual panel ---------- */
@@ -1613,7 +1653,7 @@ function doDawn(s){
   });
   s.p.forEach((pl,pid)=>{const all=[...living(pl),...pl.bf.filter(o=>o.kind==="summon")];
     /* Burned, Poisoned and Wounded counters make the target lose 1 HP each (HP loss, not damage) (Nov 12, 2026) */
-    all.forEach(o=>{const n=o.st.burn+o.st.poison+o.st.wound;if(n>0){o.dmg+=n;const why=[["burn","Burned"],["poison","Poisoned"],["wound","Wounded"]].filter(([k])=>o.st[k]>0).map(([,w])=>w).join(", ");log(s,`${o.name} loses ${n} Health Point${n===1?"":"s"} (${why}).${hpTag(s,o)}`,pid)}
+    all.forEach(o=>{const n=o.st.burn+o.st.poison+o.st.wound;if(n>0){o.dmg+=n;ev(s,{k:"lose",t:o.uid,v:n});const why=[["burn","Burned"],["poison","Poisoned"],["wound","Wounded"]].filter(([k])=>o.st[k]>0).map(([,w])=>w).join(", ");log(s,`${o.name} loses ${n} Health Point${n===1?"":"s"} (${why}).${hpTag(s,o)}`,pid)}
       STATUS.forEach(k=>{if(o.st[k]>0)o.st[k]--})})});
   checkDeaths(s);if(s.over)return;
   /* At Dawn effects (active player first) */
@@ -1661,7 +1701,7 @@ function doDusk(s){
   /* Deeg's Heavy Bow: a Hero that became exhausted this round gets a Fatigue counter */
   s.p.forEach((pl,pid)=>living(pl).forEach(h=>{if(h.ex&&!h.fat&&!h.fl.fatRested&&hasEqN(h,"Deeg's Heavy Bow")){if(hasUpN(s,h,"Deeg's Heavy Bow")&&pl.aura>=1){pl.aura-=1;log(s,`Upgraded Deeg's Heavy Bow: ${pl.name} pays 1 Aura so ${h.name} doesn't get a Fatigue counter.`,pid);return}h.fat=1;log(s,`Deeg's Heavy Bow: ${h.name} gets a Fatigue counter (it won't ready at the next Dawn).`,pid)}}));
   /* Update 51: Mark of Doom on any enemy (a Hero, a summon or a Trials boss), on every side */
-  s.p.forEach(pl=>{pl.heroes.concat(pl.bf.filter(o=>o.kind==="summon")).forEach(o=>{if(o.dead)return;(o.ench||[]).forEach(e=>{if(e.name==="Mark of Doom"&&!o.dead)loseHp(s,o,1,"Mark of Doom")})})});
+  s.p.forEach(pl=>{pl.heroes.concat(pl.bf.filter(o=>o.kind==="summon"),pl.inv.filter(o=>o.kind==="doll")).forEach(o=>{if(o.dead)return;(o.ench||[]).forEach(e=>{if(e.name==="Mark of Doom"&&!o.dead)loseHp(s,o,1,"Mark of Doom")})})});
   parties(s).forEach(pid=>{const pl=P(s,pid);
     const pp=pl.bf.filter(o=>o.name==="Pain Pillar").length;
     if(pp&&!(s.painAsked&&s.painAsked[pid])){for(let i=0;i<pp;i++){const t=autoTarget(s,pid,"enemy");if(t)loseHp(s,t,1,"Pain Pillar")}}
@@ -1700,11 +1740,50 @@ E.labelAction=function(s,pid,a){const pl=P(s,pid);const nm=u=>{const r=resolveTa
   case"eqAct":return"Use "+nm(a.uid);case"multiBow":return"Multi Bow: destroy Arrows";
   case"soul":return`Surrender ${nm(a.hero)}'s soul: ${SOULS[a.ch]}`;case"pass":return"Pass";default:return a.type}};
 E.clone=s=>JSON.parse(JSON.stringify(s));
-E.redact=function(s,viewer){/* hide opponent's hand and libraries for network play */
-  const c=E.clone(s);const keep=new Set();s.pend.forEach(pr=>{if(pr.pid===viewer)(pr.cards||pr.cands||[]).forEach(u=>keep.add(u))});
-  c.p.forEach((pl,pid)=>{pl.lib=pl.lib.map(x=>keep.has(x.uid)?x:({uid:x.uid,id:null,owner:x.owner}));
-    pl.inv.forEach(o=>{if(o.under&&pid!==viewer)o.under=o.under.map(x=>({uid:x.uid,id:null,owner:x.owner}))});
-    if(pid!==viewer){pl.hand=pl.hand.map(x=>({uid:x.uid,id:null,owner:x.owner}));pl.inv=pl.inv.map(o=>o.fd?{uid:o.uid,kind:"card",fd:true,name:"Hidden card",id:null,owner:o.owner}:o)}});
+/* Dec 2: the view of the game one browser is allowed to see (viewer = a player's pid, or -1 for spectators).
+   A hidden card used to keep its real uid, and uids are handed out in decklist order before the shuffle, so anyone who knew a
+   list could read the hand, the face-down cards and the draw order straight off the view; the rng state was in there too.
+   Now: no rng, no uid counter; cards in a hand or library show a stand-in that is just their position ("~h0.2", "~l1.17");
+   a face-down card in an inventory shows a stand-in that stays the same while it is face down ("~f3"), because it can be
+   targeted. s.va (host only, never sent) remembers those, and E.unview turns them back into real uids in a guest's action. */
+function viewSwap(x,al){if(typeof x==="string")return al[x]||x;if(Array.isArray(x))return x.map(y=>viewSwap(y,al));
+  if(x&&typeof x==="object"){const o={};for(const k of Object.keys(x)){if(k!=="__proto__")o[al[k]||k]=viewSwap(x[k],al)}return o}return x}
+E.redact=function(s,viewer){/* hide the other hands, every library and face-down cards for network play */
+  const keep=new Set();s.pend.forEach(pr=>{if(pr.pid===viewer)(pr.cards||pr.cands||[]).forEach(u=>keep.add(u))});
+  const va=s.va||(s.va={n:0,m:{}});const fdNow=new Set();s.p.forEach(pl=>pl.inv.forEach(o=>{if(o.fd)fdNow.add(o.uid)}));
+  for(const u in va.m)if(!fdNow.has(u))delete va.m[u];fdNow.forEach(u=>{if(!va.m[u])va.m[u]="~f"+(++va.n)});
+  const log=s.log.slice(-300);const c=E.clone(Object.assign({},s,{log:[],rng:undefined,nx:undefined,va:undefined}));const al={};
+  /* a hidden card's slot gets a stand-in id of its own; anything else in the state that still points at that card (the last card played
+     targeted it before it was shuffled away) becomes "~x", so a pointer can't be matched to a place in the library or the hand */
+  const blank=(x,a)=>({uid:a||x.uid,id:null,owner:x.owner});
+  c.p.forEach((pl,pid)=>{pl.lib=pl.lib.map((x,i)=>{if(keep.has(x.uid))return x;al[x.uid]="~x";return blank(x,"~l"+pid+"."+i)});
+    if(pid===viewer)return;
+    pl.hand=pl.hand.map((x,i)=>{if(keep.has(x.uid))return blank(x);al[x.uid]="~x";return blank(x,"~h"+pid+"."+i)});
+    pl.inv=pl.inv.map((o,k)=>{if(o.fd){al[o.uid]=va.m[o.uid];return{uid:o.uid,kind:"card",fd:true,name:"Hidden card",id:null,owner:o.owner}}
+      if(o.under)o.under=o.under.map((x,i)=>{al[x.uid]="~x";return blank(x,"~u"+pid+"."+k+"."+i)});return o})});
   c.pend=c.pend.map(pr=>{if(pr.pid===viewer)return pr;return{type:pr.type,pid:pr.pid,title:pr.title,hiddenPrompt:true}});
-  c.log=c.log.slice(-300);c.redacted=viewer;if(c.undo)c.undo={id:c.undo.id,what:c.undo.what};return c};
+  if(c.undo)c.undo={id:c.undo.id,what:c.undo.what};
+  const v=viewSwap(c,al);v.log=log;v.redacted=viewer;return v};
+/* host side: a guest's action names face-down cards by their stand-ins; put the real uids back. Anything else passes through. */
+E.unview=function(s,a){const m=s&&s.va&&s.va.m;if(!m)return a;const back={};for(const u in m)back[m[u]]=u;return viewSwap(a,back)};
+/* Dec 2: a guest or a spectator draws whatever state the other browser sends, and the board is built as HTML. E.cleanView makes
+   that state safe to draw. Fields that hold words (VIEW_TEXT: names, log lines, card ids, prompt titles) are escaped by the board
+   when it draws them, so they pass as typed; everywhere else (ids, classes, numbers, flags) the characters that could start a tag
+   or end an attribute are neutralised, so those fields can't smuggle in markup. A real view comes through unchanged. */
+const VIEW_TEXT=new Set(["m","id","name","title","src","rules","label","card","deckName","what","text"]);
+const VIEW_NAMED=new Set(["dmg","prev","heal","show"]); /* maps keyed by a card name (stats) or holding card ids (a prompt's cards) */
+const HTML_CH=/[<>"'`]/,HTML_ENT={"<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;","`":"&#96;"};
+const neut=x=>x.replace(/[<>"'`]/g,m=>HTML_ENT[m]);
+function cleanPeer(x,key,text,strict){
+  if(typeof x==="string")return text||!HTML_CH.test(x)?x:neut(x);
+  if(Array.isArray(x))return x.map(y=>cleanPeer(y,key,text,strict));
+  if(x&&typeof x==="object"){const named=!strict&&VIEW_NAMED.has(key),o={};
+    for(const k of Object.keys(x)){if(k==="__proto__"||k==="constructor"||k==="prototype")continue;o[named||!HTML_CH.test(k)?k:neut(k)]=cleanPeer(x[k],k,!strict&&(named?key==="show":VIEW_TEXT.has(k)),strict)}
+    return o}
+  return typeof x==="number"||typeof x==="boolean"||x===null?x:undefined}
+E.cleanPeer=x=>cleanPeer(x,"",false,true); /* small records that ride along with a view (the match score): no field in them holds words */
+E.cleanView=function(s){const isO=x=>!!x&&typeof x==="object"&&!Array.isArray(x);
+  if(!isO(s)||!Array.isArray(s.p)||s.p.length<2||!Array.isArray(s.log)||!Array.isArray(s.pend))return null;
+  if(!s.p.every(pl=>isO(pl)&&["heroes","hand","lib","disc","inv","bf"].every(z=>Array.isArray(pl[z]))))return null;
+  return cleanPeer(s,"",false)};
 })(typeof window!=="undefined"?window:globalThis);

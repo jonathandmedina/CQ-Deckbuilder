@@ -162,7 +162,7 @@ function viewPlayer(){
     <div class="actions"><button type="button" class="btn sm primary" data-pf="open" data-uid="${E(p.uid)}" data-id="${E(d.id)}">Open in Deck Builder</button></div></div>`).join("")}</div>`}`}
 async function loadPublicDecks(uid){D.pub[uid]="loading";
   const{data,error}=await SB.from("decks").select("id,name,heroes,cards,updated_at,is_private").eq("user_id",uid).eq("is_private",false).order("updated_at",{ascending:false}).limit(60);
-  D.pub[uid]=error?{err:error.message}:(data||[]).map(r=>{const d={id:r.id,name:r.name||"Untitled deck",heroes:r.heroes||[],cards:r.cards||{}};fixRenames(d);return d});rerender()}
+  D.pub[uid]=error?{err:error.message}:(data||[]).map(r=>{const d={id:r.id,name:r.name||"Untitled deck",heroes:r.heroes,cards:r.cards};cleanDeck(d);fixRenames(d);return d});rerender()}
 
 /* ---------- my profile + first-visit setup ---------- */
 async function loadMe(){if(!SB||!S.uid)return;const uid=S.uid;

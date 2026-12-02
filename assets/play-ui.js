@@ -1213,9 +1213,10 @@ function gameFx(s){if(U.fxFor!==U.gameKey){U.fxFor=U.gameKey;U.fxSeen=(s.fx&&s.f
   const fresh=(s.fx||[]).filter(f=>f.n>U.fxSeen);if(fresh.length){U.fxSeen=fresh[fresh.length-1].n;fresh.slice(-4).forEach((f,i)=>setTimeout(()=>destroyPop(f),i*420))}
   /* sounds from new log lines */
   const lines=s.log.filter(l=>(l.n||0)>U.sndSeen);if(lines.length){U.sndSeen=Math.max(...lines.map(l=>l.n||0));
-    const ks=soundKeys(lines);
-    let ov=s.over&&s.winner!=null&&s.winner!==U.me;ks.slice(0,5).forEach((k,i)=>SND.play(k==="win"&&ov?"lose":k,i*0.16));
-    try{opPops(s,lines)}catch(e){console.warn(e)}}
+    /* Dec 2: sounds can't stop the pop-ups; pop-up errors are kept in window.CQPopErr for debugging */
+    try{const ks=soundKeys(lines);
+    let ov=s.over&&s.winner!=null&&s.winner!==U.me;ks.slice(0,5).forEach((k,i)=>SND.play(k==="win"&&ov?"lose":k,i*0.16))}catch(e){console.warn(e)}
+    try{opPops(s,lines)}catch(e){console.warn(e);window.CQPopErr=String(e&&e.stack||e)}}
     try{exhumePops(s)}catch(e){console.warn(e)}
   try{trialsPops(s)}catch(e){console.warn(e)}
   /* chime when the action shifts to the other player (or a new phase starts) */
@@ -1331,7 +1332,7 @@ function render(){const root=ROOT();if(!root)return;injectCSS();regLoot();
   try{waitPop(s)}catch(e){console.warn(e)}
   const lg=root.querySelector(".pl-log");if(lg&&atBottom)lg.scrollTop=lg.scrollHeight;
   const he=root.querySelector(".pl-hand");if(he){he.scrollLeft=hs;handOvf(he);he.addEventListener("scroll",()=>handOvf(he),{passive:true})}
-  try{gameFx(s)}catch(e){console.warn(e)}
+  try{gameFx(s)}catch(e){console.warn(e);window.CQPopErr=String(e&&e.stack||e)}
   try{MUS.sync(true)}catch(e){}
   try{if(window.CQPop)CQPop.redraw()}catch(e){}
   hcPopHide();

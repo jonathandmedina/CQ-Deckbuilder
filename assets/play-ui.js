@@ -328,7 +328,10 @@ html[data-skin="art"] .hk-tags .tg.good{border-color:#7be04f;color:#c9ffb0}
 .hk-sq i small{font-size:.9em;letter-spacing:0;margin-left:1px}
 .hk-sq.up b{color:#7be04f}.hk-sq.dn b{color:#ff5a5a}
 .hk-sq:hover,.hk-sq:focus-visible,.hk-sq.on{outline:2px solid #fff;outline-offset:-2px;filter:brightness(1.12)}
-.hk-sq.bump b{animation:hkbump .7s ease;display:inline-block}
+.hk-sq.bump b{animation:hkbump .7s ease;display:inline-block}.hk-sq.bump2 b{animation:hkbump2 .7s ease;display:inline-block}
+@keyframes hkbump2{0%{transform:scale(1)}35%{transform:scale(1.5)}100%{transform:scale(1)}}
+/* Dec 2: a tile that has left the game but is still on screen for its last hit and its fade */
+#play-root [data-gone]{pointer-events:none!important}
 @keyframes hkbump{0%{transform:scale(1)}35%{transform:scale(1.5)}100%{transform:scale(1)}}
 .hk-ab{position:relative;display:flex;align-items:center;justify-content:center;background:linear-gradient(#3a2a1c,#22180f);font:700 max(8px,6.6cqw) "EB Garamond",Georgia,serif;color:#e2a865;cursor:help;border-radius:0 0 5px 0;letter-spacing:.03em}
 .ph.dead .hk-ab{grid-column:1/-1}
@@ -1325,6 +1328,57 @@ let fitT=null;addEventListener("resize",()=>{clearTimeout(fitT);fitT=setTimeout(
 /* Trials loot (Rockbreaker Maul and friends) joins the engine's card database only for accounts with Trials access (admins always) */
 const trialsAccess=()=>{try{return typeof trialsOn==="function"&&trialsOn()}catch(e){return false}};
 function regLoot(){if(trialsAccess()&&typeof TRIALS_LOOT!=="undefined"&&E.addEquipRows)E.addEquipRows(TRIALS_LOOT,typeof TRIALS_LOOT_UPGRADES!=="undefined"?TRIALS_LOOT_UPGRADES:{})}
+/* Dec 2: the board is updated in place (assets/play-morph.js) instead of being thrown away and drawn again. The HTML is built
+   exactly as before; the morph changes only what differs, so a tile keeps its element, and the animation running on it, while
+   its numbers change. The first board of a game, and any board the morph can't handle, is still drawn whole.
+   - Classes the page itself puts on tiles between draws (drag marks, the lifted hand card, the tutorial's and the pop-ups'
+     highlights, the hand's overflow marks, a Hero picture that fell back) are kept; sizes the layout code set are left alone.
+   - A summon, Pillar, item or hand card that is gone from the state stays where it stood (data-gone, out of the layout, not
+     clickable) until the effects layer has played what was still coming at it, then fades out (CQFx.out).
+   - While a hit, heal or death has not played yet the board draws the unit as it was (fxHeld); when it lands the effects layer
+     calls fxTick and the board is painted again. Nothing is held when effects are Off or done: the board shows the state. */
+const KEEP_CLS=new Set(["dragsrc","dcand","dhit","lifted","tut-hl","ap-tgt","noart","ovf","ovf-l","ovf-r"]);
+const LEAVES=".ps[data-u],.pp[data-u],.pi.full[data-u],.hc[data-u]";
+const HELD0={hp:0,die:false,any:false};
+function fxHeld(u){try{if(window.CQFx&&CQFx.held)return CQFx.held(u)}catch(e){}return HELD0}
+/* the HP a tile shows for the state's HP: what is held back is put back on (CQFx.shown also keeps an overkill from showing as a gain) */
+function fxHp(u,hp,max){try{if(window.CQFx&&CQFx.shown)return CQFx.shown(u,hp,max)}catch(e){}return hp}
+const PATCH={out:false,gone:[],box:null,n:0};
+const MORPH={keep:KEEP_CLS,
+  skip:n=>n.nodeType===1&&(n.hasAttribute("data-gone")||n.id==="pl-helpbox"),
+  attr:(el,n)=>!((n==="style"&&(el.classList.contains("pl-mid")||el.classList.contains("ov-fit")||(adrag&&adrag.el===el)))||((n==="src"||n==="onerror")&&el.classList.contains("noart"))),
+  leave:el=>{if(!PATCH.out||!el.matches(LEAVES))return false;
+    el.setAttribute("data-gone","1");el.setAttribute("aria-hidden","true");el.removeAttribute("data-pa");el.removeAttribute("tabindex");el.classList.remove("cand","mansel","tpicked","dcand","dhit","lifted","dragsrc","ap-tgt","tut-hl","arrive");
+    el.querySelectorAll("[data-pa]").forEach(x=>x.removeAttribute("data-pa"));try{el.inert=true}catch(e){}el._t=Date.now();PATCH.gone.push(el);return true},
+  enter:n=>{if(PATCH.out&&n.nodeType===1&&n.classList.contains("hc"))try{CQFx.into(n,PATCH.n++)}catch(e){}}};
+/* tiles that just left: lift each out of the layout at the spot it stood (so the row closes up and the board's sizing isn't thrown), then let it go */
+function settle(){const g=PATCH.gone;PATCH.gone=[];g.forEach(el=>{const b=PATCH.box&&PATCH.box.get(el);if(!b||!b.w){el.remove();return}
+    const st=el.style;st.position="absolute";st.boxSizing="border-box";st.margin="0";st.width=b.w+"px";st.height=b.h+"px";st.left="0px";st.top="0px";st.zIndex="3";
+    const r=el.getBoundingClientRect();st.left=(b.r.left-r.left).toFixed(1)+"px";st.top=(b.r.top-r.top).toFixed(1)+"px";(U.gone||(U.gone=[])).push(el)});
+  PATCH.box=null;release()}
+/* a tile that left goes once nothing is still on its way to it (its last hit has landed); never later than a few seconds */
+function release(){if(!U.gone||!U.gone.length)return;const now=Date.now();let wait=false;
+  U.gone=U.gone.filter(el=>{if(!el.isConnected)return false;if(fxHeld(el.dataset.u).any&&now-el._t<5000){wait=true;return true}
+    try{CQFx.out(el,el.classList.contains("hc"))}catch(e){el.remove()}return false});
+  clearTimeout(release.t);if(wait)release.t=setTimeout(release,1200)}
+function paint(s,root){
+  const patch=!!(window.CQMorph&&root.dataset.g===String(U.gameKey)&&root.querySelector(":scope>.pl-game"));
+  let html;U.patch=patch;try{html=gameHTML(s)+overHTML(s)+townHTML(s)+tgtPopHTML()}finally{U.patch=false}
+  let done=false;
+  if(patch){try{const t=document.createElement("template");t.innerHTML=html;
+      PATCH.out=!!(window.CQFx&&CQFx.out&&CQFx.mode()!=="off"&&!document.hidden);PATCH.gone=[];PATCH.n=0;PATCH.box=new Map();
+      if(PATCH.out)root.querySelectorAll(LEAVES).forEach(el=>{if(!el.hasAttribute("data-gone"))PATCH.box.set(el,{r:el.getBoundingClientRect(),w:el.offsetWidth,h:el.offsetHeight})});
+      CQMorph.morph(root,t.content,MORPH);settle();done=true}
+    catch(e){console.warn(e);window.CQMorphErr=String(e&&e.stack||e)}}
+  if(!done){PATCH.gone=[];U.gone=[];root.innerHTML=html;root.dataset.g=String(U.gameKey)}
+  try{markPicks(root)}catch(e){console.warn(e)}
+  /* the Hero you are pointing at keeps lighting up the cards it can play (its tile is the same element, so no new mouseover comes) */
+  try{const ph=root.querySelector(".ph[data-u]:hover");if(ph)heroHL(ph)}catch(e){}}
+/* an effect has just landed (a hit, a heal, a death): draw the board again so the tile shows it now. Only the board; nothing else a full render does */
+function repaint(){const root=ROOT();if(!root||location.hash!=="#play"||U.mode==="lobby"||U.mode==="room"||U.mode==="spec-wait")return;const s=view();
+  if(!s||root.dataset.g!==String(U.gameKey)||!root.querySelector(":scope>.pl-game"))return;
+  try{paint(s,root)}catch(e){console.warn(e)}}
+function fxTick(hp){try{release()}catch(e){console.warn(e)}if(hp)repaint()}
 function render(){const root=ROOT();if(!root)return;injectCSS();regLoot();
   if(U.mode==="lobby"){MUS.sync(false);if(window.CQPop)CQPop.clear();root.innerHTML=lobbyHTML();try{window.CQTablet&&CQTablet.after()}catch(e){}try{dockSync()}catch(e){}return}
   if(U.mode==="room"){root.innerHTML=roomHTML();return}
@@ -1335,13 +1389,15 @@ function render(){const root=ROOT();if(!root)return;injectCSS();regLoot();
   const handEl=root.querySelector(".pl-hand");const hs=handEl?handEl.scrollLeft:0;
   if(U.overFor!==U.gameKey){U.overFor=U.gameKey;U.overHide=false}
   if(s.phase!=="town"||!s.town||s.town.order[s.town.i]!==U.me)U.townHide=false;
-  root.innerHTML=gameHTML(s)+overHTML(s)+townHTML(s)+tgtPopHTML();
-  try{markPicks(root)}catch(e){console.warn(e)}
+  {const hb=root.querySelector(":scope>#pl-helpbox");if(hb)hb.remove()} /* the tablet Help box copies the board's buttons, so a new state closes it (a repaint for an effect doesn't) */
+  /* Dec 2: the effects layer sees the new state first, so the board knows which hits have not landed yet (CQFx.held) */
+  try{if(window.CQFx&&CQFx.take){CQFx.onTick=fxTick;CQFx.take(s,U.gameKey)}}catch(e){console.warn(e)}
+  paint(s,root);
   try{waitPop(s)}catch(e){console.warn(e)}
   const lg=root.querySelector(".pl-log");if(lg&&atBottom)lg.scrollTop=lg.scrollHeight;
-  const he=root.querySelector(".pl-hand");if(he){he.scrollLeft=hs;handOvf(he);he.addEventListener("scroll",()=>handOvf(he),{passive:true})}
+  const he=root.querySelector(".pl-hand");if(he){if(he.scrollLeft!==hs)he.scrollLeft=hs;handOvf(he);if(!he._ovf){he._ovf=1;he.addEventListener("scroll",()=>handOvf(he),{passive:true})}} /* the hand keeps its element now: one scroll listener, not one per draw */
   try{gameFx(s)}catch(e){console.warn(e);window.CQPopErr=String(e&&e.stack||e)}
-  try{if(window.CQFx)CQFx.feed(s,U.gameKey)}catch(e){console.warn(e)} /* Dec 2: play the engine's events (s.ev) over the board: lunges, floating numbers, card casts, the round banner */
+  try{if(window.CQFx){if(CQFx.take)CQFx.go();else CQFx.feed(s,U.gameKey)}}catch(e){console.warn(e)} /* Dec 2: play the engine's events (s.ev) over the board: lunges, floating numbers, card casts, the round banner */
   try{MUS.sync(true)}catch(e){}
   try{if(window.CQPop)CQPop.redraw()}catch(e){}
   hcPopHide();
@@ -1494,7 +1550,7 @@ const ARR_MS=700;
 function arrSync(s){const now=Date.now();const ids=[];s.p.forEach(pl=>{pl.bf.forEach(o=>ids.push(o.uid));pl.inv.forEach(o=>o&&ids.push(o.uid))});
   if(!U.arr||U.arr.key!==U.gameKey){U.arr={key:U.gameKey,t:new Map(ids.map(u=>[u,0]))};return}
   ids.forEach(u=>{if(!U.arr.t.has(u))U.arr.t.set(u,now)})}
-function arrA(uid){const t=U.arr&&U.arr.t.get(uid);const el=t?Date.now()-t:ARR_MS;return el<ARR_MS?{c:" arrive",st:`animation-delay:-${el}ms;`}:{c:"",st:""}}
+function arrA(uid){const t=U.arr&&U.arr.t.get(uid);const el=t?Date.now()-t:ARR_MS;return el<ARR_MS?{c:" arrive",st:U.patch?"":`animation-delay:-${el}ms;`}:{c:"",st:""}} /* Dec 2: a tile that stays on the page plays its arrival once; only a board drawn whole needs the catch-up delay */
 function zoneHTML(s,pid,opts){const pl=s.p[pid];const mine=pid===U.me;arrSync(s);
   const actor=s.phase==="battle"&&s.prio===pid&&!s.pend.length?E.actorFor(s,pid):null;
   const cands=U.tgt?new Set(U.tgt.slots[U.tgt.i].cands):new Set();
@@ -1507,7 +1563,7 @@ function zoneHTML(s,pid,opts){const pl=s.p[pid];const mine=pid===U.me;arrSync(s)
     const c=o.kind==="equip"?(o.cls||"Generic"):o.kind==="doll"?"Generic":((E.DB[o.id]||{}).cls||"Generic");
     const ar=arrA(o.uid);
     if(o.fd)inv.push(`<button class="pi full fd${U.man&&U.manT===o.uid?" mansel":""}${ar.c}"${ar.st?` style="${ar.st}"`:""} data-pa="obj" data-u="${o.uid}">${mine&&o.id?esc(E.DB[o.id].name)+" (set)":"Face-down card"}</button>`);
-    else inv.push(`<button class="pi full${cands.has(o.uid)?" cand":""}${U.man&&U.manT===o.uid?" mansel":""}${ar.c}" style="${ar.st}--cc:${cc(c)};--ci:${ci(c)}" data-pa="obj" data-u="${o.uid}"><b>${esc(o.name)}</b>${o.kind==="doll"?` <span>${E.hp(s,o)}/5 HP</span>`:""}${o.ctr&&o.ctr.camp!=null?` <span>${o.ctr.camp} counters</span>`:""}${o.ctr&&o.ctr.petal?` <span>${o.ctr.petal} Petal</span>`:""}${o.under&&o.under.length?` <span>${o.under.length} under it</span>`:""}${o.x&&o.x.name&&o.name==="Null Stone"?` <span>Names ${esc(o.x.name)}</span>`:""}${o.ctr&&o.ctr.trophy?` <span>${o.ctr.trophy} Trophy</span>`:""}${s.upg&&s.upg[o.uid]!=null?` <span title="Upgraded at the Blacksmith">Upgraded${E.upgradeCost(o)&&E.upgradeCost(o).x?` +${s.upg[o.uid]}`:""}</span>`:""}${o.exh?` <span title="Exhausted: it readies at Dawn">Exhausted</span>`:""}${invCounts(s,o,pid)}</button>`)}
+    else inv.push(`<button class="pi full${cands.has(o.uid)?" cand":""}${U.man&&U.manT===o.uid?" mansel":""}${ar.c}" style="${ar.st}--cc:${cc(c)};--ci:${ci(c)}" data-pa="obj" data-u="${o.uid}"><b>${esc(o.name)}</b>${o.kind==="doll"?` <span>${fxHp(o.uid,E.hp(s,o),5)}/5 HP</span>`:""}${o.ctr&&o.ctr.camp!=null?` <span>${o.ctr.camp} counters</span>`:""}${o.ctr&&o.ctr.petal?` <span>${o.ctr.petal} Petal</span>`:""}${o.under&&o.under.length?` <span>${o.under.length} under it</span>`:""}${o.x&&o.x.name&&o.name==="Null Stone"?` <span>Names ${esc(o.x.name)}</span>`:""}${o.ctr&&o.ctr.trophy?` <span>${o.ctr.trophy} Trophy</span>`:""}${s.upg&&s.upg[o.uid]!=null?` <span title="Upgraded at the Blacksmith">Upgraded${E.upgradeCost(o)&&E.upgradeCost(o).x?` +${s.upg[o.uid]}`:""}</span>`:""}${o.exh?` <span title="Exhausted: it readies at Dawn">Exhausted</span>`:""}${invCounts(s,o,pid)}</button>`)}
   /* Card Art: the acting Hero's buttons sit at the bottom of the right-hand column */
   let zacts="";if(mine&&actor&&heroArt(E.DB[actor.id])&&s.phase==="battle"&&s.prio===U.me&&!s.pend.length&&!s.over&&!U.tgt&&(opts||[]).length){const hb=heroActs(s,opts,actor);
     if(hb.length)zacts=`<div class="pl-acts zs-acts" aria-label="${esc(actor.name)}'s actions"><span class="zs-who">${esc(actor.name)}</span>${hb.join("")}</div>`}
@@ -1582,17 +1638,21 @@ function invCounts(s,o,pid){const out=[];if(o.fd||!o.name)return out;const pl=s.
   if(o.name==="Trophy Rack"&&o.ctr&&o.ctr.trophy)out.push(`${o.ctr.trophy} Trophy`);
   return out.map(x=>` <span>${esc(x)}</span>`).join("")}
 function statB(v,base){return`<b class="${v>base?"up":v<base?"dn":""}">${v}</b>`}
-function heroHTML(s,h,i,actor,cands,opts,nxt){const st=E.heroStats(s,h);const d=E.DB[h.id];const tags=[];
-  if(h.dead)tags.push(`<span class="tg bad">${h.surr?"Surrendered":"Dead"}</span>`);
-  if(h.ex&&!h.dead)tags.push('<span class="tg">Exhausted</span>');
-  {const w=Object.values(h.eq||{}).find(e=>e&&e.name==="Warded Cloak");if(w&&!h.dead)tags.push(`<span class="tg good" title="Warded Cloak: damage to a Hero in your party is prevented and a protection counter is removed instead">Warded ${w.prot||0}</span>`)}
+function heroHTML(s,h,i,actor,cands,opts,nxt){const d=E.DB[h.id];const tags=[];
+  /* Dec 2: a hit, heal or death that the effects layer has not played yet is held back: the tile shows the Hero as it was (HP not
+     yet changed, not yet flipped over) until the number floats off it. "dead" below is what the tile shows; h.dead is the state */
+  const hold=fxHeld(h.uid),dead=!!h.dead&&!hold.die;
+  let st=E.heroStats(s,h);{const v=fxHp(h.uid,st.hp,st.max);if(v!==st.hp)st=Object.assign({},st,{hp:v})}
+  if(dead)tags.push(`<span class="tg bad">${h.surr?"Surrendered":"Dead"}</span>`);
+  if(h.ex&&!dead)tags.push('<span class="tg">Exhausted</span>');
+  {const w=Object.values(h.eq||{}).find(e=>e&&e.name==="Warded Cloak");if(w&&!dead)tags.push(`<span class="tg good" title="Warded Cloak: damage to a Hero in your party is prevented and a protection counter is removed instead">Warded ${w.prot||0}</span>`)}
   if(h.med)tags.push(`<span class="tg good">Meditating${h.keepMed?"":" (wakes)"}</span>`);
   if(h.plus)tags.push(`<span class="tg good">${h.plus} meditation</span>`);
   if(h.guard+h.eqGuard)tags.push(`<span class="tg good">Guard ${h.guard+h.eqGuard}</span>`);
   E.STATUS.forEach(k=>{if(h.st[k])tags.push(`<span class="tg bad">${E.STATUS_NAME[k]}${h.st[k]>1?" ×"+h.st[k]:""}</span>`)});
   if(E.stealth(s,h))tags.push('<span class="tg good">Stealth</span>');
   if(E.noAttack(s,h))tags.push('<span class="tg good">Can\'t be attacked</span>');
-  if(E.enraged(s,h)&&!h.dead&&h.cls==="Barbarian")tags.push('<span class="tg">Enraged</span>');
+  if(E.enraged(s,h)&&!dead&&h.cls==="Barbarian")tags.push('<span class="tg">Enraged</span>');
   if(E.lifelink(s,h))tags.push('<span class="tg good">Lifelink</span>');
   const pz=E.poisonous(s,h);if(pz)tags.push(`<span class="tg">Poisonous ${pz}</span>`);
   heroCounts(s,h).forEach(x=>tags.push(x));
@@ -1600,16 +1660,16 @@ function heroHTML(s,h,i,actor,cands,opts,nxt){const st=E.heroStats(s,h);const d=
   const gear=E.eqList(h).map(e=>`<button class="tg eq${U.man&&U.manT===e.uid?" mansel":""}${cands.has(e.uid)?" cand":""}" style="--cc:${cc(e.cls||"Generic")};--ci:${ci(e.cls||"Generic")}" data-pa="obj" data-u="${e.uid}">⚔ ${esc(e.name)}${E.isUp(s,e)?" ★":""}</button>`).concat(h.ench.map(e=>`<button class="tg eq${cands.has(e.uid)?" cand":""}" style="--cc:${cc((E.DB[e.id]||{}).cls||"Warlock")}" data-pa="obj" data-u="${e.uid}">✦ ${esc(e.name)}</button>`)).join("");
   const low=st.hp*3<=st.max;
   const isActor=actor&&actor.uid===h.uid;
-  const pct=Math.max(0,Math.min(100,h.dead?0:st.hp/st.max*100));
-  const hpBar=`<span class="hpbar${low?" low":""}" style="--p:${pct}%"><i style="width:${pct}%"></i><span>${h.dead?"0":st.hp} / ${st.max} HP</span></span>`;
-  const soul=h.dead&&!h.surr&&(opts||[]).some(o=>o.type==="soul"&&o.hero===h.uid)?`<button type="button" class="btn soul-btn" data-pa="soul" data-h="${h.uid}" title="Sacrifice this dead Hero for one small effect. It can never be revived.">Surrender soul…</button>`:"";
-  const cls=`ph${h.ex&&!h.dead?" ex":""}${h.dead?" dead":""}${h.surr?" surr":""}${isActor?" actor":""}${cands.has(h.uid)?" cand":""}${U.man&&U.manT===h.uid?" mansel":""}`;
+  const pct=Math.max(0,Math.min(100,dead?0:st.hp/st.max*100));
+  const hpBar=`<span class="hpbar${low?" low":""}" style="--p:${pct}%"><i style="width:${pct}%"></i><span>${dead?"0":st.hp} / ${st.max} HP</span></span>`;
+  const soul=dead&&!h.surr&&(opts||[]).some(o=>o.type==="soul"&&o.hero===h.uid)?`<button type="button" class="btn soul-btn" data-pa="soul" data-h="${h.uid}" title="Sacrifice this dead Hero for one small effect. It can never be revived.">Surrender soul…</button>`:"";
+  const cls=`ph${h.ex&&!dead?" ex":""}${dead?" dead":""}${h.surr?" surr":""}${isActor?" actor":""}${cands.has(h.uid)?" cand":""}${U.man&&U.manT===h.uid?" mansel":""}`;
   const hb=isActor&&s.phase==="battle"&&s.prio===U.me&&h.owner===U.me&&!s.pend.length&&!s.over&&!U.tgt&&(opts||[]).length?heroActs(s,opts,h):[];
   const hacts=hb.length?`<div class="pl-acts ph-acts" aria-label="${esc(h.name)}'s actions">${hb.join("")}</div>`:"";
-  const top=`<span class="ph-top"><span>${h.hc?"Last · Hero Construct":(s.trials?["Lead","Closer"]:E.POS)[i]||""}${isActor?' <span class="mark">Acting</span>':""}${nxt&&nxt.uid===h.uid&&!h.dead?' <span class="nta">Next To Act</span>':""}</span><span>Lv ${h.lvl}</span></span>`;
+  const top=`<span class="ph-top"><span>${h.hc?"Last · Hero Construct":(s.trials?["Lead","Closer"]:E.POS)[i]||""}${isActor?' <span class="mark">Acting</span>':""}${nxt&&nxt.uid===h.uid&&!dead?' <span class="nta">Next To Act</span>':""}</span><span>Lv ${h.lvl}</span></span>`;
   const extra=`${tags.length?`<span class="tags">${tags.join("")}</span>`:""}${gear?`<span class="tags">${gear}</span>`:""}`;
-  if(heroArt(d))return`<div role="button" tabindex="0" class="${cls} hasart hk" style="--cc:${cc(h.cls)};--ci:${ci(h.cls)}" data-pa="obj" data-u="${h.uid}" aria-label="${esc(d.name)}, ${esc(h.cls)} Hero${h.dead?", dead":""}">
-    ${top}${heroCardHTML(s,h,d,st,extra,soul,"",h.dead?soulBackHTML(h,h.owner===U.me?(opts||[]).filter(o=>o.type==="soul"&&o.hero===h.uid):[],h.owner!==U.me):"" /* Nov 19: opponents' dead heroes show the starfield back too (buttons stay unlit) */)}
+  if(heroArt(d))return`<div role="button" tabindex="0" class="${cls} hasart hk" style="--cc:${cc(h.cls)};--ci:${ci(h.cls)}" data-pa="obj" data-u="${h.uid}" aria-label="${esc(d.name)}, ${esc(h.cls)} Hero${dead?", dead":""}">
+    ${top}${heroCardHTML(s,h,d,st,extra,soul,"",dead?soulBackHTML(h,h.owner===U.me?(opts||[]).filter(o=>o.type==="soul"&&o.hero===h.uid):[],h.owner!==U.me):"" /* Nov 19: opponents' dead heroes show the starfield back too (buttons stay unlit) */,dead)}
   </div>`;
   return`<div role="button" tabindex="0" class="${cls}" style="--cc:${cc(h.cls)};--ci:${ci(h.cls)}" data-pa="obj" data-u="${h.uid}">
     ${top}
@@ -1635,20 +1695,21 @@ function soulBackHTML(h,sopts,theirs){const base=typeof ICON_BASE!=="undefined"?
     return`<button type="button" class="sb-opt${o?" on":""}"${o?` data-pa="do" data-a='${esc(JSON.stringify(o))}'`:" disabled"} title="${esc(lbl)}${o?"":theirs?" (opponent's soul)":" (when you have priority)"}" aria-label="${esc(lbl)}"><img src="${soulImg(h.cls,img)}" alt="" draggable="false"></button>`}).join("");
   return`<div class="hk-nb sb-nb"><img class="hk-ci" src="${ico}" alt="${esc(h.cls)}"><span class="hk-nm">${h.noSoul?"No Soul (Blight)":h.surr?"Soul Surrendered":"Surrender Soul"}</span></div>
     <div class="sb-opts">${btns}</div><span class="sb-who">${esc(h.name)}${h.surr?" · can't be revived":""}</span>`}
-function heroCardHTML(s,h,d,st,extra,soul,hacts,sback){
+function heroCardHTML(s,h,d,st,extra,soul,hacts,sback,dead){if(dead==null)dead=!!h.dead; /* Dec 2: dead = what the card shows (a death the effects layer hasn't played yet is held back) */
   const src=`${typeof ICON_BASE!=="undefined"?ICON_BASE:"assets/"}art/hero-pix/${artKey(d.name)}-pix.png?v=${typeof ART_VER!=="undefined"?ART_VER:1}`;
   const ico=`${typeof ICON_BASE!=="undefined"?ICON_BASE:"assets/"}ico-${String(h.cls||d.cls||"generic").toLowerCase().replace(/ /g,"-")}.png`;
   /* remember what was on screen last render: newly changed numbers pulse, a Hero that just died flips over */
   if(U.heroSeenKey!==U.gameKey){U.heroSeen={};U.heroFx={};U.heroSeenKey=U.gameKey}
   const seen=U.heroSeen,fx=U.heroFx[h.uid]||(U.heroFx[h.uid]={});const prev=seen[h.uid];const now=Date.now();
-  const cur={str:st.str,def:st.def,aura:st.aura,hp:h.dead?0:st.hp,dead:!!h.dead};
+  const cur={str:st.str,def:st.def,aura:st.aura,hp:dead?0:st.hp,dead:!!dead};
   if(prev&&prev.dead!==cur.dead)fx.flip=now;
-  ["str","def","aura","hp"].forEach(f=>{if(prev&&prev[f]!==cur[f])fx[f]=now});
-  const live=(t,ms)=>t&&now-t<ms?`animation-delay:-${now-t}ms;`:"";
+  ["str","def","aura","hp"].forEach(f=>{if(prev&&prev[f]!==cur[f]){fx[f]=now;fx[f+"n"]=(fx[f+"n"]||0)+1}});
+  /* a board drawn whole restarts every animation, so one already running is moved on with a negative delay; a card that stays on the page (U.patch) just keeps playing */
+  const live=(t,ms)=>t&&now-t<ms?(U.patch?" ":`animation-delay:-${now-t}ms;`):"";
   const flipNow=live(fx.flip,800);
   const base={str:h.base?h.base.str:d.str,def:h.base?h.base.def:d.def,aura:h.base?h.base.aura:d.aura,hp:st.max};
   const num=(f,lbl)=>{const v=cur[f];const b=f==="hp"?st.max:base[f];
-    const dir=v>b?" up":v<b?" dn":"";const bd=flipNow?"":live(fx[f],700);const bump=bd?" bump":"";const on=U.statPop&&U.statPop.u===h.uid&&U.statPop.f===f?" on":"";
+    const dir=v>b?" up":v<b?" dn":"";const bd=flipNow?"":live(fx[f],700);const bump=bd?(U.patch&&fx[f+"n"]%2?" bump2":" bump"):""; /* a number that changes again while it is still bumping bumps again (the class alternates) */const on=U.statPop&&U.statPop.u===h.uid&&U.statPop.f===f?" on":"";
     const tip=f==="hp"?`Health Points ${v} of ${st.max}`:`${STAT_NAME[f]} ${v} (printed ${b})`;
     return`<button type="button" class="hk-sq hk-${f}${dir}${bump}${on}" style="${bd}" data-pa="stat" data-u="${h.uid}" data-f="${f}" title="${esc(tip)} · click for details" aria-label="${esc(tip)}"><b>${v}</b><i>${lbl}${f==="hp"&&v!==st.max?`<small>/${st.max}</small>`:""}</i></button>`};
   const au=cur.aura,ab=base.aura;
@@ -1656,14 +1717,14 @@ function heroCardHTML(s,h,d,st,extra,soul,hacts,sback){
   seen[h.uid]=cur;
   const pop=U.statPop&&U.statPop.u===h.uid?statPopHTML(s,h,st,U.statPop.f):"";
   const rules=d.rules?artRulesHTML(d.rules):"<p>No ability.</p>";
-  return`<div class="ph-card hk-card${h.dead?" down":""}${flipNow?" anim":""}"><div class="ph-inner"${flipNow?` style="${flipNow}"`:""}>
+  return`<div class="ph-card hk-card${dead?" down":""}${flipNow?" anim":""}"><div class="ph-inner"${flipNow?` style="${flipNow}"`:""}>
     <div class="ph-face">
-      <div class="hk-nb"><img class="hk-ci" src="${ico}" alt="${esc(h.cls)}"><span class="hk-nm${d.name.length>17?" xl":d.name.length>13?" l":""}">${esc(d.name)}</span>${h.dead?"":aura}</div>
+      <div class="hk-nb"><img class="hk-ci" src="${ico}" alt="${esc(h.cls)}"><span class="hk-nm${d.name.length>17?" xl":d.name.length>13?" l":""}">${esc(d.name)}</span>${dead?"":aura}</div>
       <div class="hk-art"><img src="${src}" onerror="this.onerror=null;this.src='${ico}';this.classList.add('noart')" alt="${esc(d.name)}" width="207" height="167" decoding="async">${cardOf(h.id)?zoomHTML(cardOf(h.id)):""}${extra?`<div class="hk-tags">${extra}</div>`:""}${hacts||""}</div>
-      <div class="hk-st">${h.dead?"":num("str","STR")+num("hp","HP")+num("def","DEF")}<span class="hk-ab" tabindex="0" aria-label="Ability: ${esc(rulesPlainSafe(d.rules))}">Ability<span class="hk-tip" role="tooltip"><span class="hk-tt">${esc(d.name)} <small>${esc(h.cls)} Hero</small></span>${rules}</span></span></div>
+      <div class="hk-st">${dead?"":num("str","STR")+num("hp","HP")+num("def","DEF")}<span class="hk-ab" tabindex="0" aria-label="Ability: ${esc(rulesPlainSafe(d.rules))}">Ability<span class="hk-tip" role="tooltip"><span class="hk-tt">${esc(d.name)} <small>${esc(h.cls)} Hero</small></span>${rules}</span></span></div>
       ${pop}
     </div>
-    ${sback?`<div class="ph-back sb${h.surr?" sb-done":""}" aria-hidden="${h.dead?"false":"true"}">${sback}</div>`:`<div class="ph-back" aria-hidden="${h.dead?"false":"true"}"><span class="gemb"></span><span class="cqt">River<br>stead</span><span class="rib">${h.surr?"Surrendered":"Dead"}<small>${esc(d.name)}</small></span>${soul||""}</div>`}
+    ${sback?`<div class="ph-back sb${h.surr?" sb-done":""}" aria-hidden="${dead?"false":"true"}">${sback}</div>`:`<div class="ph-back" aria-hidden="${dead?"false":"true"}"><span class="gemb"></span><span class="cqt">River<br>stead</span><span class="rib">${h.surr?"Surrendered":"Dead"}<small>${esc(d.name)}</small></span>${soul||""}</div>`}
   </div></div>`}
 function rulesPlainSafe(t){try{return typeof rulesPlain==="function"?rulesPlain(t||""):String(t||"")}catch(e){return String(t||"")}}
 function statPopHTML(s,h,st,f){const pl=s.p[h.owner];const rows=[];const r=(l,v,sign)=>rows.push(`<div><span>${esc(l)}</span><b>${sign&&v>0?"+":""}${v}</b></div>`);
@@ -1681,9 +1742,9 @@ function statPopHTML(s,h,st,f){const pl=s.p[h.owner];const rows=[];const r=(l,v,
 function auraBarHTML(s,pl,pid){const max=pl.heroes.reduce((n,h)=>n+(h.dead?0:E.heroStats(s,h).aura),0);const p=max?Math.min(100,pl.aura/max*100):0;
   return`<span class="res aubar"${pid==null?"":` data-fx="aura" data-p="${pid}"`} title="Aura pool: ${pl.aura} left of ${max} (your living Heroes' Aura). Refreshes at Dawn; unspent Aura is lost at Dusk." style="--ap:${p.toFixed(1)}%"><i class="fill"></i><i class="aura"></i> <b>${pl.aura}</b><small>/ ${max} Aura</small></span>${pl.t&&pl.t.sAura?`<span class="res" title="From Remains: this Aura can only be spent on Summon cards. Lost at Dusk.">+<b>${pl.t.sAura}</b> Summon Aura</span>`:""}`}
 function summonHTML(s,o,cands){const tags=[];E.STATUS.forEach(k=>{if(o.st[k])tags.push(E.STATUS_NAME[k])});(o.ench||[]).forEach(e=>tags.push(e.name)); /* Update 51: enchanted summons (Mark of Doom) */const ar=arrA(o.uid);
-  const hpN=E.hp(s,o),hpM=Math.max(1,E.maxHp(s,o)),hpP=Math.max(0,Math.min(100,hpN/hpM*100));
+  const hpN=fxHp(o.uid,E.hp(s,o),E.maxHp(s,o)),hpM=Math.max(1,E.maxHp(s,o)),hpP=Math.max(0,Math.min(100,hpN/hpM*100)); /* Dec 2: a hit that hasn't landed yet is held back (fxHeld) */
   const hpBar=`<span class="ps-hp" role="img" aria-label="${hpN} of ${hpM} Health Points" title="${hpN}/${hpM} HP"><i style="width:${hpP.toFixed(1)}%;background:${hpP>60?"#3fae4f":hpP>30?"#e0b13a":"#d4402c"}"></i></span>`;
-  return`<button class="ps${o.ex?" ex":""}${cands.has(o.uid)?" cand":""}${U.man&&U.manT===o.uid?" mansel":""}${ar.c}" style="${ar.st}--cc:${cc((E.TOK[o.name]||{}).cls||"Druid")}" data-pa="obj" data-u="${o.uid}"><b>${esc(o.name)}</b><span>${E.str(s,o)} STR · ${E.hp(s,o)}/${E.maxHp(s,o)} HP${E.defn(s,o)?` · ${E.defn(s,o)} DEF`:""}</span>${o.ex?"<span>Exhausted</span>":""}${o.imp?"<span title=\"Can't be dealt damage or destroyed; dies at 0 Health Points\">Impervious</span>":""}${o.stealth?"<span>Stealth</span>":""}${E.hasBanding(s,o)?"<span class=\"band\">Banding</span>":""}${mustBeAtk(s,o).length?`<span class="must" style="color:#C0392B;font-weight:700" title="Arrow of Persuasion: ${esc(mustBeAtk(s,o).join(", "))} must attack this unit">Must be attacked</span>`:""}${E.forcedTarget&&E.forcedTarget(s,o)?`<span class="must" style="color:#C0392B;font-weight:700">Must attack ${esc(nameOf(E.forcedTarget(s,o)))}</span>`:""}${tags.length?`<span style="color:var(--warn)">${tags.join(", ")}</span>`:""}${hpBar}</button>`}
+  return`<button class="ps${o.ex?" ex":""}${cands.has(o.uid)?" cand":""}${U.man&&U.manT===o.uid?" mansel":""}${ar.c}" style="${ar.st}--cc:${cc((E.TOK[o.name]||{}).cls||"Druid")}" data-pa="obj" data-u="${o.uid}"><b>${esc(o.name)}</b><span>${E.str(s,o)} STR · ${hpN}/${E.maxHp(s,o)} HP${E.defn(s,o)?` · ${E.defn(s,o)} DEF`:""}</span>${o.ex?"<span>Exhausted</span>":""}${o.imp?"<span title=\"Can't be dealt damage or destroyed; dies at 0 Health Points\">Impervious</span>":""}${o.stealth?"<span>Stealth</span>":""}${E.hasBanding(s,o)?"<span class=\"band\">Banding</span>":""}${mustBeAtk(s,o).length?`<span class="must" style="color:#C0392B;font-weight:700" title="Arrow of Persuasion: ${esc(mustBeAtk(s,o).join(", "))} must attack this unit">Must be attacked</span>`:""}${E.forcedTarget&&E.forcedTarget(s,o)?`<span class="must" style="color:#C0392B;font-weight:700">Must attack ${esc(nameOf(E.forcedTarget(s,o)))}</span>`:""}${tags.length?`<span style="color:var(--warn)">${tags.join(", ")}</span>`:""}${hpBar}</button>`}
 function phaseLabel(s){return({mull:"Mulligan",dawn:"Dawn",battle:"Battle",dusk:"Dusk",town:"Town"})[s.phase]||s.phase}
 /* Nov 29: party-wide effects (not on one Hero), e.g. Smoke Trail Arrow's shield, shown in the middle of the board */
 function partyFx(s,pl){const f=pl.fl||{},r=s.round,out=[];const add=(src,txt)=>out.push({src,txt});

@@ -10,7 +10,15 @@
    Dec 2 (later): the engine's events cover fights and card plays. Everything else that changes on the board (Gold and Aura,
    Strength and Defense, equipment and items changing hands, cards moving between piles, statuses coming off, phases, passes...)
    is found by comparing the public picture of the board before and after each draw (CQE.vis / CQE.visDiff), and gets a mark too.
-   The comparison only looks at what both players can see, so a guest's or spectator's hidden-card view gives the same marks. */
+   The comparison only looks at what both players can see, so a guest's or spectator's hidden-card view gives the same marks.
+   Dec 2 (later still): the board now keeps its tiles from one draw to the next (assets/play-morph.js), so the layer also says
+   WHEN a change should show. While a hit, a loss, a heal or a death is still waiting in the queue, CQFx.held(uid) tells the
+   board how much of it has not landed yet, and the board draws the unit as it was (HP not yet lowered, a dying Hero not yet
+   flipped, a destroyed summon still standing). CQFx.shown(uid, hp, max) gives the HP a tile should show for the state's HP. When the event plays, CQFx.onTick() asks the board to draw again, so the number
+   on the tile changes as the hit lands. The game state stays the truth: what is held is worked out from the queue alone, so
+   when the queue is empty, cut short or switched off, nothing is held and the board shows exactly the state.
+   CQFx.take(state, gameKey) before the board draws and CQFx.go() after it (CQFx.feed does both, for a board that redraws whole).
+   CQFx.out(el) fades a tile that left the board and removes it; CQFx.into(el) brings a new hand card in. */
 "use strict";
 (function(){
   const KEY="cq.fx",MODES=["normal","fast","off"],NAME={normal:"Normal",fast:"Fast",off:"Off"};
@@ -54,7 +62,8 @@
   const esc=u=>{try{return CSS.escape(u)}catch(e){return String(u).replace(/[^\w~.-]/g,"")}};
   let spots={}; /* last known middle of each unit, so a number can still float off a summon that the hit just removed */
   function unit(u){if(typeof u!=="string"||!u||u.length>40)return null;let best=null;
-    try{document.querySelectorAll('#play-root [data-pa="obj"][data-u="'+esc(u)+'"]').forEach(x=>{if(best)return;const r=x.getBoundingClientRect();if(r.width>0&&r.height>0)best=x})}catch(e){}return best}
+    /* a tile that has left the game but is still on screen for its last hit (data-gone) counts too; one still in play comes first */
+    try{const q='[data-u="'+esc(u)+'"]';document.querySelectorAll('#play-root [data-pa="obj"]'+q+',#play-root [data-gone]'+q).forEach(x=>{if(best)return;const r=x.getBoundingClientRect();if(r.width>0&&r.height>0)best=x})}catch(e){}return best}
   const box=x=>{const r=x.getBoundingClientRect();return{x:r.left+r.width/2,y:r.top+r.height/2,w:r.width,h:r.height}};
   function at(u){const x=unit(u);if(x)return spots[u]=Object.assign(box(x),{age:0});return typeof u==="string"&&spots[u]||null}
   function remember(){const live={};try{document.querySelectorAll("#play-root .ph[data-u],#play-root .ps[data-u],#play-root .pp[data-u]").forEach(x=>{const r=x.getBoundingClientRect();if(r.width>0&&x.dataset&&x.dataset.u)live[x.dataset.u]=Object.assign(box(x),{age:0})})}catch(e){}
@@ -153,38 +162,71 @@
   };
 
   /* ---------- the queue ---------- */
-  const Q=[];let timer=null,running=false,last=0,key=null,seen=0,round=0;
+  const Q=[];let timer=null,running=false,last=0,key=null,seen=0,round=0,kick=null,quiet=false;
+  const ENG=new WeakSet(); /* the events in the queue that came from the engine (the rest come from comparing boards and hold nothing back) */
+  const api={onTick:null};
+  /* tell the board that something it was holding back has now played (hp: a unit's HP or death is among it) */
+  function tick(hp){if(quiet)return;try{if(typeof api.onTick==="function")api.onTick(!!hp)}catch(e){}}
+  const HP={dmg:1,lose:1,heal:1,die:1};
+  /* what has not landed on a unit yet: hp = damage still to show (a heal counts the other way), die = its death, any = something of the engine's still involves it */
+  function held(u){const r={hp:0,die:false,any:false};if(typeof u!=="string"||!u)return r;
+    for(let i=0;i<Q.length;i++){const e=Q[i];if(!ENG.has(e))continue;
+      if(e.t===u){r.any=true;const v=amount(e.v)||0;if(e.k==="dmg"||e.k==="lose")r.hp+=v;else if(e.k==="heal")r.hp-=v;else if(e.k==="die")r.die=true}
+      else if(e.k==="atk"&&(e.a===u||uids(e.b).indexOf(u)>=0))r.any=true}
+    return r}
+  /* the HP a unit's tile should show now, given the HP in the state (hp, of max): the state's HP with what is held back put
+     back on. A Hero that falls is left on exactly 0 however hard it was hit (4 damage on 1 HP is 0, not -3), so while its
+     fall is still on its way the tile never shows more than it showed before: the extra comes off the last hit, not the first.
+     The board asks between take() and go(), which is when everything new is still held. */
+  let tiles={};
+  function shown(u,hp,max){hp=typeof hp==="number"&&hp===hp?hp:0;max=typeof max==="number"&&max===max?max:hp;if(typeof u!=="string"||!u)return hp;
+    const H=held(u),h=H.hp,rec=Object.prototype.hasOwnProperty.call(tiles,u)?tiles[u]:null;let v=hp,sur=0;
+    if(h>0){sur=rec?rec.sur:0;v=hp+Math.max(0,h-sur);if(H.die&&rec&&v>rec.v){sur+=v-rec.v;v=rec.v}}else if(h<0)v=hp+h;
+    v=Math.max(Math.min(0,hp),Math.min(Math.max(max,hp),v));tiles[u]={v,sur:h>0?sur:0};return v}
   let prev=null; /* the public picture of the board at the last draw (CQE.vis), to compare the next one with */
   const eng=()=>{try{const E=window.CQE;return E&&typeof E.vis==="function"&&typeof E.visDiff==="function"?E:null}catch(e){return null}};
   const snap=s=>{const E=eng();if(!E)return null;try{return E.vis(s)||null}catch(e){return null}};
   const known=e=>e&&typeof e==="object"&&typeof e.k==="string"&&e.k!=="round"&&Object.prototype.hasOwnProperty.call(PLAY,e.k);
   function step(){timer=null;last=performance.now();
     /* a pile-up (catching up after a slow moment) plays faster, and a long one drops its oldest effects */
-    if(Q.length>40)Q.splice(0,Q.length-40);speed=(mode==="fast"?.5:1)*(Q.length>16?.3:Q.length>8?.6:1);
-    let wait=0;while(Q.length&&!wait){const e=Q.shift();try{wait=(PLAY[e.k](e)||0)*speed}catch(x){wait=0}}
-    if(!Q.length&&!wait){running=false;return}
-    timer=setTimeout(step,Math.max(16,wait))}
-  function stop(){Q.length=0;clearTimeout(timer);timer=null;running=false}
-  function feed(s,gameKey){if(!s||typeof s!=="object")return;const N=typeof s.evN==="number"?s.evN:0,evs=Array.isArray(s.ev)?s.ev:[],rd=typeof s.round==="number"?s.round:0;
+    let any=false,hp=false;const out=e=>{if(ENG.has(e)){any=true;if(HP[e.k])hp=true}};
+    if(Q.length>40)Q.splice(0,Q.length-40).forEach(out);speed=(mode==="fast"?.5:1)*(Q.length>16?.3:Q.length>8?.6:1);
+    let wait=0;while(Q.length&&!wait){const e=Q.shift();out(e);try{wait=(PLAY[e.k](e)||0)*speed}catch(x){wait=0}}
+    if(!Q.length&&!wait)running=false;else timer=setTimeout(step,Math.max(16,wait));
+    if(any)tick(hp)} /* the number has just floated off the tile: now the tile's own number changes */
+  function stop(){const had=Q.some(e=>ENG.has(e));Q.length=0;clearTimeout(timer);clearTimeout(kick);timer=kick=null;running=false;if(had)tick(true)}
+  /* take: read what is new in this state and queue it (so the board, drawn next, knows what to hold back); go: start playing */
+  function take(s,gameKey){quiet=true;try{take0(s,gameKey)}finally{quiet=false}
+    if(Q.length&&!running){clearTimeout(kick);kick=setTimeout(start,80)}} /* if the board never calls CQFx.go (an error while drawing), the queue still plays and lets go of what it holds */
+  function take0(s,gameKey){if(!s||typeof s!=="object")return;const N=typeof s.evN==="number"?s.evN:0,evs=Array.isArray(s.ev)?s.ev:[],rd=typeof s.round==="number"?s.round:0;
     /* a different game, or the counter went back (an undo, a replay stepping backwards): nothing to replay, start from here */
-    if(key!==gameKey||N<seen){key=gameKey;seen=N;round=rd;stop();prev=mode==="off"?null:snap(s);remember();return}
+    if(key!==gameKey||N<seen){key=gameKey;seen=N;round=rd;stop();tiles={};prev=mode==="off"?null:snap(s);return}
     const raw=evs.filter(e=>e&&typeof e==="object"&&typeof e.n==="number"&&e.n>seen),fresh=raw.filter(known);
     const newRound=rd>round&&!s.over;seen=N;round=rd;
-    if(mode==="off"){stop();prev=null;remember();return} /* switched off: no picture is kept, so nothing is compared */
+    if(mode==="off"){stop();prev=null;return} /* switched off: no picture is kept, so nothing is compared */
     const was=prev,now=snap(s);prev=now;
-    if(document.hidden){stop();remember();return}
+    if(document.hidden){stop();return}
     /* what changed besides the engine's own events; the engine's events are passed in so nothing is shown twice */
     let extra=[];if(was&&now){try{const x=eng().visDiff(was,now,raw);if(Array.isArray(x))extra=x.filter(known).slice(0,40)}catch(e){extra=[]}}
     if(newRound){Q.push({k:"round",v:rd});extra=extra.filter(e=>!(e.k==="phase"&&(e.v==="dawn"||e.v==="battle")))} /* the round banner already says a round is starting */
     extra.forEach(e=>{if(e.k==="phase")Q.push(e)}); /* the phase is called first, then what happened in it */
     fresh.forEach(e=>{const p=Q[Q.length-1];
       if(e.k==="draw"&&p&&p.k==="draw"&&p.pid===e.pid&&typeof e.v==="number"&&typeof p.v==="number")p.v+=e.v; /* cards drawn one after another show as one count */
-      else Q.push(e.k==="draw"?{k:"draw",pid:e.pid,v:e.v}:e)});
-    extra.forEach(e=>{if(e.k!=="phase")Q.push(e)});
-    if(Q.length&&!running){running=true;step()}
-    remember()}
+      else{const x=e.k==="draw"?{k:"draw",pid:e.pid,v:e.v}:e;ENG.add(x);Q.push(x)}});
+    extra.forEach(e=>{if(e.k!=="phase")Q.push(e)})}
+  function start(){clearTimeout(kick);kick=null;if(Q.length&&!running){running=true;step()}remember()}
+  function feed(s,gameKey){take(s,gameKey);start()}
+  /* ---------- tiles coming and going (the board keeps its tiles now, so they can) ---------- */
+  /* a tile that left the board (a destroyed summon, a used item, a played card) fades and shrinks where it stood, then it is removed */
+  function out(el,quick){if(!el)return;const done=()=>{try{el.remove()}catch(e){}};if(mode==="off"||document.hidden||typeof el.animate!=="function"){done();return}
+    const ms=Math.max(60,(quick?180:320)*(mode==="fast"?.5:1));let o0=1;try{o0=+getComputedStyle(el).opacity||1}catch(e){}
+    go(el,[{opacity:o0},{opacity:0}],ms,{easing:"ease-in"});if(!calm())nudge(el,[{transform:"translate(0,0) scale(1)"},{transform:quick?"translate(0,-18px) scale(.9)":"translate(0,6px) scale(.5)"}],ms+60);
+    setTimeout(done,ms)}
+  /* a card arriving in your hand slides up into place (i: its place among the cards arriving together, so they follow one another) */
+  function into(el,i){if(!el||mode==="off"||document.hidden||typeof el.animate!=="function")return;const ms=Math.max(60,260*(mode==="fast"?.5:1)),d=Math.min(6,Math.max(0,i|0))*45*(mode==="fast"?.5:1);
+    go(el,calm()?[{opacity:0},{opacity:1}]:[{opacity:0,transform:"translate(0,26px) scale(.92)"},{opacity:1,transform:"translate(0,0) scale(1)"}],ms,{delay:d,fill:"backwards"})}
   /* busy while effects are queued; a stalled timer (a tab that went to sleep) never holds the game up for more than a few seconds */
   function busy(){if(!running)return false;if(performance.now()-last>4000){stop();return false}return true}
   function cycle(){mode=MODES[(MODES.indexOf(mode)+1)%MODES.length];try{localStorage.setItem(KEY,mode)}catch(e){}if(mode==="off"){stop();prev=null}return mode}
-  window.CQFx={feed,busy,cycle,mode:()=>mode,label:()=>NAME[mode]};
+  window.CQFx=Object.assign(api,{feed,take,go:start,held,shown,out,into,busy,cycle,mode:()=>mode,label:()=>NAME[mode]});
 })();

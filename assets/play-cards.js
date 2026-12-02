@@ -183,7 +183,13 @@ def("Quick Inventory",{run(c){E.toInv(c.s,c.pid,E.makeEqToken(c.s,c.pid,"Dagger"
 def("Blademaster's Choice",M(2,[{label:"Steal 2 gold",run:c=>E.stealGold(c.s,c.pid,E.oppOf(c.s,c.pid),2,"Blademaster's Choice")},
   {label:"Target Rogue gets +2 Strength until end of turn",t:[cls("Rogue")],run:c=>{if(c.t[0]){buff(c.t[0],{str:2});log(c,`${c.t[0].name} gets +2 STR this turn.`)}}},
   {label:"Target Rogue gains stealth until end of turn",t:[cls("Rogue")],run:c=>{if(c.t[0]){buff(c.t[0],{stealth:1});log(c,`${c.t[0].name} gains Stealth this turn.`)}}}])); /* Update 63 */
-def("Resourceful Maneuver",{t:[cls("Rogue")],can:(s,pid)=>s.p[pid].disc.some(x=>(E.DB[x.id]||{}).kind==="equip"&&E.DB[x.id].sub==="Dagger"),run(c){const pl=c.me;const i=pl.disc.findIndex(x=>(E.DB[x.id]||{}).kind==="equip"&&E.DB[x.id].sub==="Dagger");if(i<0||!c.t[0])return;const card=pl.disc.splice(i,1)[0];E.equipTo(c.s,c.t[0],E.eqObjFromCard(c.s,c.pid,card))}});
+/* Dec 1: Resourceful Maneuver lets you pick which Dagger in your discard pile goes onto the target Rogue */
+const isDisDagger=x=>(E.DB[x.id]||{}).kind==="equip"&&E.DB[x.id].sub==="Dagger";
+function resDagger(s,pid,h,uid){const pl=s.p[pid];const i=pl.disc.findIndex(x=>x.uid===uid&&isDisDagger(x));if(i<0||!h||h.dead)return;const e=E.eqObjFromCard(s,pid,pl.disc[i]);if(!E.canUseEq(s,h,e))return E.log(s,`${h.name} can't use ${e.name}.`,pid);pl.disc.splice(i,1);E.equipTo(s,h,e)}
+def("Resourceful Maneuver",{t:[cls("Rogue")],can:(s,pid)=>s.p[pid].disc.some(isDisDagger),run(c){const h=c.t[0];if(!h)return;const ds=c.me.disc.filter(isDisDagger);if(!ds.length)return;
+  const names=[...new Set(ds.map(x=>E.DB[x.id].name))];if(names.length===1){resDagger(c.s,c.pid,h,ds[0].uid);return}
+  E.ask(c.s,c.pid,`Resourceful Maneuver: choose a Dagger from your discard pile for ${h.name}`,names.map(n=>({label:n,v:ds.find(x=>E.DB[x.id].name===n).uid})),"resDagger",{h:h.uid})}});
+E.ASK.resDagger=(s,pid,pr,v)=>resDagger(s,pid,E.find(s,pr.data.h)&&E.find(s,pr.data.h).o,v);
 def("Broken Blade",{t:[t("allyHero","your Hero with a Dagger",(s,o)=>E.eqList(o).some(e=>E.isDagger(s,e)))],can:(s,pid)=>E.living(s.p[pid]).some(h=>E.eqList(h).some(e=>E.isDagger(s,e))),run(c){const h=c.t[0];if(!h)return;const d=daggers(h,c.s)[0];if(d){destroy(c,d);h.ex=false;log(c,`${h.name} readies.`)}}}); /* update 18 */
 def("Flick Dagger",{can:(s,pid,a)=>a&&E.eqList(a).some(e=>E.isDagger(s,e)),run(c){const d=daggers(c.actor,c.s)[0];if(!d)return;destroy(c,d);const n=dstr(c,c.actor);enemies(c).forEach(e=>D(c,e,n))}});
 def("Death by a Thousand Cuts",{t:[ANY],run(c){let n=0;enemies(c).forEach(e=>n+=e.st.poison);living(c.me).filter(h=>h.cls==="Rogue").forEach(h=>n+=daggers(h,c.s).length);D(c,c.t[0],n);exMe(c)}});

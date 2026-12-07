@@ -53,4 +53,10 @@ ok(E.DB[idOf("No Surprises")]&&E.DB[idOf("No Surprises")].cls==="Generic","No Su
 {const s=mk();const fdc=card(s,1,"Bear Trap");s.p[0].hand.push({uid:"ns",id:idOf("No Surprises"),owner:0});const r=E.act(s,0,{type:"play",uid:"ns",targets:[fdc.uid]});ok(r.ok,"No Surprises played "+(r.err||""));decline(s);
  ok(!s.p[1].inv.includes(fdc),"face-down card destroyed");ok(s.p[1].disc.some(c=>c.uid===fdc.uid),"to the discard pile")}
 {const s=mk();const up=card(s,1,"Serrated Arrow",false);const c=E.candidates(s,0,ctx.CQ_SCRIPTS["No Surprises"].t[0],{});ok(!c.includes(up.uid),"can't target a face-up card")}
+/* Forest Scout: first Trap each turn triggers twice; L3 every Trap */
+{const s=mk(["h:Forest Scout","h:Wild Archer","h:Hawkeye"]);const b1=card(s,1,"Bear Trap");const b2=card(s,1,"Bear Trap");const{att}=attack(s,0,1);const hp0=E.hp(s,att);reveal(s,b1.uid,"Bear Trap (Scout)");decline(s);
+ ok(hp0-E.hp(s,att)===6,"first Trap triggers twice: 6 damage ("+(hp0-E.hp(s,att))+")");
+ s.pend=[];s.prio=0;const att2=s.p[0].heroes[1];const hp1=E.hp(s,att2);E.act(s,0,{type:"attack",att:att2.uid,targets:[s.p[1].heroes[2].uid]});reveal(s,b2.uid,"second Bear Trap");decline(s);ok(hp1-E.hp(s,att2)===3,"second Trap the same turn once ("+(hp1-E.hp(s,att2))+")")}
+{const s=mk(["h:Forest Scout","h:Wild Archer","h:Hawkeye"]);s.p[1].heroes[0].lvl=3;s.p[1].fl.scoutRound=s.round;const b1=card(s,1,"Bear Trap");const{att}=attack(s,0,1);const hp0=E.hp(s,att);reveal(s,b1.uid,"Bear Trap (Scout L3)");decline(s);ok(hp0-E.hp(s,att)===6,"L3: every Trap triggers twice")}
+{const s=mk(["h:Forest Scout","h:Wild Archer","h:Hawkeye"]);const sn=card(s,1,"Snare");attack(s,0,1);reveal(s,sn.uid,"Snare (Scout)");ok((L(s).match(/attacker gets -3 STR/g)||[]).length===2,"Snare triggers twice")}
 console.log(`Update 68: ${pass} pass, ${fail} fail`);process.exit(fail?1:0);

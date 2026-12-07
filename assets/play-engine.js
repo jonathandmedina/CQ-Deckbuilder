@@ -1321,6 +1321,9 @@ function doReveal(s,pid,o,pr,heroUid){const pl=P(s,pid);const d=def(o);const h=r
   trapGold(s,pid,d);
   const hs=hiddenScript(o);
   if(hs){const ctx=mkCtx(s,pid,h,d,o,[],{trig:pr.trig,mods:pr.mods,cont:pr.cont});withSrc(s,d.name,()=>hs.run(ctx));
+    /* Dec 7: Forest Scout. Your first Trap each turn triggers twice; {L3} your Traps trigger twice */
+    {const sc=d.sub==="Trap"?living(pl).filter(x=>x.name==="Forest Scout"):[];const l3=sc.some(x=>x.lvl>=3);
+      if(sc.length&&(l3||pl.fl.scoutRound!==s.round)){pl.fl.scoutRound=s.round;log(s,`Forest Scout: ${d.name} triggers again.`,pid);withSrc(s,d.name,()=>hs.run(ctx))}}
     if(pr.mods.prevent||pr.mods.preventAll)pr.mods.by=pr.mods.by||d.name;
     if(pr.trig&&pr.trig.kind==="attack"&&(pr.mods.cancel||pr.mods.noDamage)&&!pr.mods.by){pr.mods.by=d.name;const t2=resolveTarget(s,pr.trig.target);const n=Math.max(0,(pr.trig.str||0)-(t2&&!t2.dead?defOf(s,t2):0));stat(s,"prev",pid,d.name,n)}
     const keep=hs.keep?hs.keep(ctx):false;if(keep)pl.inv.push(o);

@@ -2,9 +2,9 @@
    Run: node tests/typelines_u35.test.js */
 const fs=require("fs"),vm=require("vm"),path=require("path");const A=path.join(__dirname,"..","assets");
 const ctx={console,Math,Date,JSON};ctx.window=ctx;ctx.globalThis=ctx;vm.createContext(ctx);
-vm.runInContext(["cards-data.js","trials-data.js","play-engine.js","play-cards.js","play-ai.js"].map(f=>fs.readFileSync(path.join(A,f),"utf8")).join("\n;\n")+"\n;this.RAW_CARDS=RAW_CARDS;this.RAW_EQUIP=RAW_EQUIP;this.RAW_TOKENS=RAW_TOKENS;this.RECIPES=RECIPES;this.EQUIP_UPGRADES=EQUIP_UPGRADES;this.TRIALS_LOOT=TRIALS_LOOT;",ctx);
+vm.runInContext(["cards-data.js","trials-data.js","play-engine.js","play-cards.js","play-ai.js"].map(f=>fs.readFileSync(path.join(A,f),"utf8")).join("\n;\n")+"\n;this.RAW_CARDS=RAW_CARDS;this.DEPRECATED_CARDS=DEPRECATED_CARDS;this.RAW_EQUIP=RAW_EQUIP;this.RAW_TOKENS=RAW_TOKENS;this.RECIPES=RECIPES;this.EQUIP_UPGRADES=EQUIP_UPGRADES;this.TRIALS_LOOT=TRIALS_LOOT;",ctx);
 const E=ctx.CQE;let pass=0,fail=0;const ok=(c,m)=>{if(c)pass++;else{fail++;console.log("FAIL:",m)}};
-const card=n=>ctx.RAW_CARDS.find(r=>r[1]===n),eq=n=>ctx.RAW_EQUIP.find(r=>r[0]===n);
+const card=n=>ctx.RAW_CARDS.find(r=>r[1]===n)||ctx.DEPRECATED_CARDS.find(r=>r[1]===n),eq=n=>ctx.RAW_EQUIP.find(r=>r[0]===n);
 /* data: subtypes */
 ["Almandine","Rose Quartz","Topaz","Gold Ingot","Silver Ingot","Platinum Ingot","Copper Ingot","Iron Ingot","Silver Ingot","Platinum Ingot","Mithril Ingot","Quicksilver","Flame Pearl","Frost Pearl","Time Pearl","Aura Pearl","Dragon Scale"].forEach(n=>ok(card(n)[5]==="Material",n+" is Material"));
 ok(!ctx.RAW_CARDS.some(r=>/^(Gemstone|Precious Metal|Metal)$/.test(r[5])),"no Gemstone / Precious Metal / Metal left");

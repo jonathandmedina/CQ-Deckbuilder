@@ -896,9 +896,15 @@ function hiddenScript(o){const sc=SC()[def(o).name];return sc&&sc.hidden}
 function hiddenCost(s,pid,o){const m=/^(\d+)\{A\}/.exec(def(o).rules||"");let c=m?+m[1]:0;if(def(o).sub==="Trap"&&living(P(s,pid)).some(h=>h.name==="Beast Tracker"&&h.lvl>=3))c-=1;if(def(o).sub==="Trap"&&living(P(s,pid)).some(h=>h.name==="Shadow Ranger"&&h.ex))c-=1;return Math.max(0,c)}
 E.hiddenCost=hiddenCost;
 /* Heroes that can be exhausted to reveal this Hidden card (the player chooses one; update 27) */
+/* Dec 7 (update 68): every inventory slot holds a face-down card (Thornwatch Lurker) */
+function invAllFd(s,pid){const pl=P(s,pid);return pl.inv.length>=E.slots(s,pid)&&pl.inv.every(o=>o.fd)}E.invAllFd=invAllFd;
+/* Dec 7: Snaremaster Orrin {L3}: Traps you reveal deal 1 additional damage */
+E.trapBonus=(s,pid)=>living(P(s,pid)).some(h=>h.name==="Snaremaster Orrin"&&h.lvl>=3)?1:0;
 function revealHeroes(s,pid,o,pr){const d=def(o);const hs=hiddenScript(o);const tr=pr&&pr.trig;
+  /* Dec 7: Trip Line lets you reveal another Trap in this window without exhausting a Hero */
+  if(pr&&pr.mods&&pr.mods.freeTrap&&d.sub==="Trap"){const l=living(P(s,pid));return l.length?[l[0]]:[]}
   const ex=hs&&hs.excl&&tr?[tr.hero,tr.target].concat(tr.targets||[]).filter(Boolean):[];
-  const hs2=living(P(s,pid)).filter(h=>!h.ex&&!ex.includes(h.uid)&&(d.cls==="Generic"||heroIs(h,d.cls)));
+  const hs2=living(P(s,pid)).filter(h=>(!h.ex||(h.name==="Thornwatch Lurker"&&d.sub==="Trap"&&invAllFd(s,pid)))&&!ex.includes(h.uid)&&(d.cls==="Generic"||heroIs(h,d.cls)));
   /* update 29: Hand of the Protector can be revealed by exhausting a ready summon instead of a Hero */
   return hs&&hs.summonPay?hs2.concat(P(s,pid).bf.filter(o=>o.kind==="summon"&&!o.ex&&!ex.includes(o.uid))):hs2}
 function revealHero(s,pid,o,pr,uid){const l=revealHeroes(s,pid,o,pr);return(uid&&l.find(h=>h.uid===uid))||l[0]}
@@ -1309,20 +1315,43 @@ ASK.rebuke=(s,pid,pr,v)=>{const t=resolveTarget(s,v);if(!t||t.dead)return;damage
 function closeWindow(s,pr){const m=pr.mods||{};if(m.retarget&&pr.cont&&pr.cont.k==="attack"){pr.cont.tgt=m.retarget.uid;pr.trig.target=m.retarget.uid}else if(m.retarget&&pr.cont&&pr.cont.targets){pr.cont.targets[m.retarget.i]=m.retarget.uid}resolveCont(s,pr.trig.pid,pr.cont,m);s.p.forEach(pl=>pl.heroes.forEach(h=>{if(h.fl&&h.fl.rebuke)h.fl.rebuke=null}))}
 ASK.redirect=(s,pid,pr,v)=>{const w=s.pend.find(p=>p.type==="window");if(!w||v==null)return;w.mods.retarget={i:pr.data.i,uid:v};const t=resolveTarget(s,v);log(s,`Redirect: the new target is ${t?t.name:"?"}.`,pid)};
 function doReveal(s,pid,o,pr,heroUid){const pl=P(s,pid);const d=def(o);const h=revealHero(s,pid,o,pr,heroUid);const cost=hiddenCost(s,pid,o);
-  h.ex=true;pay(s,pid,h,cost);o.fd=false;pl.inv.splice(pl.inv.indexOf(o),1);if(pr&&pr.type==="window")pr.revealed=true;
-  log(s,`${pl.name} reveals ${d.name}${cost?` (${cost} Aura)`:""}, exhausting ${h.name}.`,pid);
+  const free=!!(pr&&pr.mods&&pr.mods.freeTrap&&d.sub==="Trap");const wasEx=h.ex;const slot=pl.inv.indexOf(o);
+  if(free)pr.mods.freeTrap=false;else h.ex=true;pay(s,pid,h,cost);o.fd=false;pl.inv.splice(slot,1);if(pr&&pr.type==="window")pr.revealed=true;
+  log(s,`${pl.name} reveals ${d.name}${cost?` (${cost} Aura)`:""}${free?" without exhausting a Hero (Trip Line)":wasEx?` with ${h.name}, already exhausted (Thornwatch Lurker)`:`, exhausting ${h.name}`}.`,pid);
   trapGold(s,pid,d);
   const hs=hiddenScript(o);
   if(hs){const ctx=mkCtx(s,pid,h,d,o,[],{trig:pr.trig,mods:pr.mods,cont:pr.cont});withSrc(s,d.name,()=>hs.run(ctx));
     if(pr.mods.prevent||pr.mods.preventAll)pr.mods.by=pr.mods.by||d.name;
     if(pr.trig&&pr.trig.kind==="attack"&&(pr.mods.cancel||pr.mods.noDamage)&&!pr.mods.by){pr.mods.by=d.name;const t2=resolveTarget(s,pr.trig.target);const n=Math.max(0,(pr.trig.str||0)-(t2&&!t2.dead?defOf(s,t2):0));stat(s,"prev",pid,d.name,n)}
-    const keep=hs.keep?hs.keep(ctx):false;if(keep)pl.inv.push(o);else if(d.type==="Item"||d.sup==="Hidden")toDisc(s,o);
+    const keep=hs.keep?hs.keep(ctx):false;if(keep)pl.inv.push(o);
+    /* Dec 7: Snaremaster Orrin: once per round, a Trap you revealed goes back face down in its slot */
+    else if(d.sub==="Trap"&&pl.fl.orrinRound!==s.round&&living(pl).some(x=>x.name==="Snaremaster Orrin")){pl.fl.orrinRound=s.round;o.fd=true;pl.inv.splice(Math.max(0,Math.min(slot,pl.inv.length)),0,o);log(s,`Snaremaster Orrin: ${d.name} goes back face down in its slot.`,pid)}
+    else if(d.type==="Item"||d.sup==="Hidden")toDisc(s,o);
     countCombo(s,pid,h,d);
     if(pr.mods.cancel){const wi=s.pend.indexOf(pr);if(wi>=0)s.pend.splice(wi,1);log(s,"The action is canceled.");afterCancel(s,pr)}
     if(E.hasCombo(d))comboTrigger(s,pid,h);
     return
   }else{countCombo(s,pid,h,d);toDisc(s,o);s.pend.splice(1,0,{type:"manual",pid,title:d.name,text:d.rules,hidden:true})}
 }
+/* Dec 7 (update 68): Tripwire Volley. The revealing Ranger activates an Arrow from your inventory, paying its Aura cost; the Arrow doesn't exhaust a Hero. */
+function volleyArrows(s,pid,h){const pl=P(s,pid);return pl.inv.filter(o=>!o.fd&&o.kind==="card"&&def(o).sub==="Arrow"&&SC()[o.name]&&SC()[o.name].act&&itemCost(s,pid,h,o)<=pl.aura)}
+E.volleyArrows=volleyArrows;
+function volleyStart(s,pid,h){const l=volleyArrows(s,pid,h);if(!h||!l.length){log(s,"Tripwire Volley: there's no Arrow to activate.",pid);return}
+  ask(s,pid,`Tripwire Volley: ${h.name} activates which Arrow?`,l.map(o=>({label:`${o.name} (${itemCost(s,pid,h,o)} Aura)`,v:o.uid})).concat([{label:"None",v:null}]),"volleyPick",{h:h.uid,name:"Tripwire Volley"})}
+E.volleyStart=volleyStart;
+ASK.volleyPick=(s,pid,pr,v)=>{if(v==null)return;volleyNext(s,pid,{h:pr.data.h,item:v,tg:[],name:"Tripwire Volley"})};
+ASK.volleyTgt=(s,pid,pr,v)=>{const d=pr.data;d.tg=d.tg.concat([v]);volleyNext(s,pid,d)};
+function volleyNext(s,pid,d){const pl=P(s,pid);const h=heroByUid(s,d.h);const f=find(s,d.item);if(!h||h.dead||!f||f.zone!=="inv"){log(s,"Tripwire Volley: the Arrow can't be activated.",pid);return}
+  const o=f.o;const isc=SC()[o.name];const specs=specsFor(isc.act,[]);
+  if(d.tg.length<specs.length){const sp=specs[d.tg.length];const cs=candidates(s,pid,sp,{actor:h,item:o}).filter(u=>!(sp.distinct&&d.tg.includes(u)));
+    const opts=cs.map(u=>{const r=resolveTarget(s,u);return{label:r?(r.name+(r.kind==="summon"?" (summon)":"")):String(u),v:u}});if(sp.opt)opts.push({label:"No target",v:null});
+    if(!opts.length){log(s,`Tripwire Volley: ${o.name} has no legal target.`,pid);return}
+    ask(s,pid,`Tripwire Volley: ${o.name} — ${sp.label||"target"}`,opts,"volleyTgt",d);return}
+  const c=itemCost(s,pid,h,o);if(c>pl.aura){log(s,`Tripwire Volley: not enough Aura for ${o.name}.`,pid);return}
+  pay(s,pid,h,c);pl.fl.arrowDisc=0;pl.inv.splice(pl.inv.indexOf(o),1);pl.disc.push({uid:o.uid,id:o.id,owner:o.owner});
+  log(s,`Tripwire Volley: ${h.name} activates ${o.name} (${c} Aura)${tgtTxt(s,d.tg)}. It doesn't exhaust a Hero.`,pid);
+  const trig={kind:"card",item:true,src:h,pid,targets:d.tg,cost:c,cls:def(o).cls,type:"Item",name:o.name,noHidden:true};
+  queueResolve(s,pid,{k:"item",actor:h.uid,item:o.uid,itemName:o.name,targets:d.tg,modes:[],arrow:true,refire:false},trig)}
 function trapGold(s,pid,d){if(d.sub!=="Trap")return;const n=living(P(s,pid)).filter(h=>h.name==="Beast Tracker").length;if(n){P(s,pid).gold+=n;log(s,`Beast Tracker: ${P(s,pid).name} gains ${n} Gold.`,pid)}}
 function afterCancel(s,pr){const c=pr.cont;if(c.k==="card"||c.k==="itemcard"||(c.k==="equip"&&!c.inv)){const pl=P(s,pr.trig.pid);pl.disc.push(c.card)}}
 function resolveCont(s,pid,cont,mods){
@@ -1636,6 +1665,7 @@ function advance(s,pid){s.acted[pid]=true;if(allPassed(s))return;
 function bossTurn(s){if(!s.trials||s.trials.bossDone||s.over)return false;s.trials.bossDone=true;if(E.hooks.bossTurn)E.hooks.bossTurn(s);checkDeaths(s);return true}
 E.bossTurn=bossTurn;
 function startRound(s){s.round++;s.phase="dawn";log(s,`— Round ${s.round}: Dawn —`);doDawn(s)}
+E.doDawn=doDawn; /* for tests */
 function doDawn(s){
   s.p.forEach((pl,pid)=>{
     pl.heroes.forEach(h=>{if(h.dead)return;
@@ -1667,6 +1697,7 @@ function doDawn(s){
       /* Update 40: if there's a tie, you choose */
       if(top.length>1)ask(s,pid,`Brute's Banner: which Barbarian gets +${2*n} STR this turn?`,top.map(h=>({label:h.name,v:h.uid})),"bruteBanner",{n});
       else if(top[0]){const b=top[0];b.fl.bannerRound=s.round;b.fl.bannerN=n;log(s,`Brute's Banner: ${b.name} +${2*n} STR this turn.`,pid)}} /* Nov 17: each copy triggers */
+    living(pl).forEach(h=>{if(h.name==="Thornwatch Lurker"&&h.lvl>=3&&invAllFd(s,pid)){log(s,"Thornwatch Lurker: every inventory slot holds a face-down card, so "+pl.name+" draws a card.",pid);draw(s,pid,1)}}); /* Dec 7 (update 68) */
     living(pl).forEach(h=>{if(h.name==="Lightbringer"){/* Update 44: you choose which other friendly hero heals */const lt=living(pl).filter(o=>o!==h).sort((a,b)=>(b.dmg||0)-(a.dmg||0));if(lt.length)ask(s,pid,"Lightbringer: heal another friendly hero for 1 Health Point",lt.map(o=>({label:`${o.name} (${Math.max(0,maxHp(s,o)-(o.dmg||0))}/${maxHp(s,o)} HP)`,v:o.uid})),"healTo",{n:1,healer:h.uid})}
       if(hasEqN(h,"Chalice of Life")){living(pl).forEach(o=>heal(s,h,o,1));if(hasUpN(s,h,"Chalice of Life")){const t=autoTarget(s,pid,"healAlly");if(t)heal(s,h,t,2)}}
       h.ench.forEach(e=>{if(e.name==="Sanctuary")heal(s,null,h,1,e.owner)})});

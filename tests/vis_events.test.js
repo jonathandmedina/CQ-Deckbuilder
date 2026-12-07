@@ -36,7 +36,7 @@ const diff=(s,b,evs)=>E.visDiff(b,E.vis(s),evs||[]);const kinds=d=>d.map(e=>e.k)
   b=E.vis(s);p1.gold-=1;p0.gold+=3;d=diff(s,b);ok(d.length===2&&d[0].from===1&&d[0].v===1&&d[1].pid===0&&d[1].v===2&&d[1].from===undefined,"a steal plus extra Gold: the stolen part and the rest are told apart");
   b=E.vis(s);p0.aura+=2;p1.aura=Math.max(0,p1.aura-1);d=diff(s,b);ok(d.filter(e=>e.k==="aura").length===2&&d.find(e=>e.pid===0).v===2&&d.find(e=>e.pid===1).v===-1,"Aura gained and lost");
   b=E.vis(s);E.addMod(h,{str:2});d=diff(s,b);ok(d.length===1&&d[0].k==="stat"&&d[0].t===h.uid&&d[0].s==="str"&&d[0].v===2,"a Strength buff: stat event on that Hero, +2");
-  b=E.vis(s);E.addMod(g,{def:-1});d=diff(s,b).filter(e=>e.k==="stat"&&e.t===g.uid&&e.s==="def");ok(d.length===1&&d[0].v===E.heroStats(s,g).def-b.u[g.uid].def,"a Defense change shows by how much it really moved");
+  b=E.vis(s);E.addMod(g,{def:-1});d=diff(s,b).filter(e=>e.k==="stat"&&e.t===g.uid&&e.s==="def");{const mv=E.heroStats(s,g).def-b.u[g.uid].def;ok(mv===0?d.length===0:(d.length===1&&d[0].v===mv),"a Defense change shows by how much it really moved (none when it can't move, e.g. at 0 Defense)")}
   b=E.vis(s);h.ex=true;d=diff(s,b);ok(d.length===1&&d[0].k==="tag"&&d[0].t===h.uid&&d[0].s==="ex","a Hero exhausted by an ability: tag event");
   ok(diff(s,b,[{k:"atk",a:h.uid,t:g.uid}]).length===0&&diff(s,b,[{k:"play",a:h.uid,id:"Potion",t:[]}]).length===0,"...but not when it attacked or played a card (that already shows)");
   b=E.vis(s);h.ex=false;d=diff(s,b);ok(d.length===1&&d[0].k==="tag"&&d[0].s==="ready","readied mid-round: tag event");

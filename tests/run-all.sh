@@ -7,7 +7,7 @@
 cd "$(dirname "$0")/.." || exit 1
 pass=0; fail=0; failed=""
 out="$(mktemp)"; trap 'rm -f "$out"' EXIT
-for f in tests/*.test.js tests/ai_games_parity.js tests/set2_ai_games.js tests/set2_necro_ai_games.js tests/set3_dk_ai_games.js tests/trials_ai.js; do
+for f in tests/*.test.js tests/ai_games_parity.js tests/set2_ai_games.js tests/set2_necro_ai_games.js tests/set3_dk_ai_games.js tests/u68_trap_ai_games.js tests/trials_ai.js; do
   if node "$f" >"$out" 2>&1; then
     pass=$((pass+1)); echo "ok    $f  $(tail -n 1 "$out" | cut -c1-110)"
   else

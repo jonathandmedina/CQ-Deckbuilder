@@ -93,7 +93,6 @@ const RAW_CARDS=[
 [2, "Flick Dagger", "2", "", "Tactic", "", "Rogue", "Destroy a Dagger equipped to this hero. This hero deals damage equal to its Strength to each enemy.", 1],
 [2, "Flurry of Blows", "3", "", "Tactic", "Combo", "Monk", "Deal 2 damage twice. Piercing 1. Combo.", 1],
 [2, "Focus", "0", "", "Tactic", "", "Monk", "Attacks you make this turn gain piercing 1.", 1],
-[2, "Frailty", "2", "", "Spell", "", "Warlock", "Set a hero's Defense to 0 until end of turn.", 2],
 [2, "Frost Spike", "10", "", "Spell", "", "Mage", "Deal 10 Ice damage to target enemy.", 1],
 [2, "Frostbite", "2", "", "Spell", "", "Mage", "Deal 2 Ice damage to any target. If it is already stunned, stun it.", 2],
 [2, "Full Draw", "2", "", "Tactic", "", "Ranger", "The next arrow you activate this turn gains +4 damage.", 1],
@@ -163,7 +162,7 @@ const RAW_CARDS=[
 [2, "Platinum Ingot", "2", "", "Item", "Material", "Generic", "Exile: Draw a card.", 3],
 [2, "Potion", "0", "", "Item", "Consumable", "Generic", "2{A}, Exile: Heal target hero for 3 Health Points.", 3],
 [2, "Power Thrust", "3", "", "Tactic", "", "Paladin", "Deal damage equal to this hero's Strength +2. Exhaust this hero.", 2],
-[2, "Power Vacuum", "X", "", "Spell", "", "Warlock", "Remove X Aura from target opposing party. Exhaust this hero.", 1],
+[1, "Power Vacuum", "X", "Legendary", "Spell", "", "Warlock", "Remove X Aura from target opposing party. Exhaust this hero.", 2],
 [2, "Precognition", "1", "", "Tactic", "", "Generic", "Scry 2. Draw a card.", 1],
 [2, "Pummel", "4", "", "Tactic", "", "Barbarian", "Deal damage to target enemy equal to double this hero's Strength. Exhaust this hero.", 5],
 [2, "Pump", "1", "", "Tactic", "", "Barbarian", "Target Barbarian gets +2 Strength until end of turn.", 2],
@@ -211,7 +210,7 @@ const RAW_CARDS=[
 [2, "\"Song of Healing\"", "3", "", "Song", "", "Bard", "Heal each hero for 2 Health Points.", 3],
 [2, "Sonic Recall", "4", "", "Tactic", "", "Bard", "Shuffle X songs from your discard pile into your library. Deal X damage to target enemy. Exhaust this hero.", 2],
 [2, "Spark", "0", "", "Spell", "", "Mage", "Deal 1 Lightning damage.", 1],
-[2, "Sphere of Hindrance", "3", "", "Item", "", "Warlock", "Non-Warlock cards cost 1 more Aura to play or activate.", 2],
+[1, "Sphere of Hindrance", "3", "Legendary", "Item", "", "Warlock", "Non-Warlock cards cost 1 more Aura to play or activate.", 3],
 [2, "Spike Pit", "0", "Hidden", "Item", "Trap", "Ranger", "4{A}: When an enemy attacks, it loses 2 Health Points. Wound it three times.", 4],
 [2, "Split Kick", "1", "", "Tactic", "", "Monk", "Your next combo card may target two heroes.", 1],
 [2, "Splitting Ritual", "2", "", "Spell", "", "Warlock", "Sacrifice a pillar. Create two of that pillar. Exhaust this hero.", 1],
@@ -279,6 +278,12 @@ const RAW_CARDS=[
 [2, "Into the Trees", "0", "Hidden", "Item", "Trap", "Ranger", "3{A}: When an enemy attacks or targets a friendly hero, you may cancel that action.", 1],
 [2, "Arrow of Devastation", "0", "", "Item", "Arrow", "Ranger", "4{A}: Deal 5 damage to target enemy. Piercing 3.", 2],
 [2, "Arrow of Craftsmanship", "0", "", "Item", "Arrow", "Ranger", "This can't be targeted.\n1{A}: Deal 2 damage to target enemy.\nUpgrade X gold: This arrow deals +X more damage. It loses this upgrade when it goes to your discard pile.", 3],
+/* Update 68 (Dec 7, 2026): Ranger Traps and No Surprises */
+[2, "Tripwire Volley", "0", "Hidden", "Item", "Trap", "Ranger", "1{A}: When an enemy attacks, the Ranger you exhausted to reveal this activates an Arrow from your inventory, paying its Aura cost. That Arrow doesn't exhaust a hero.", 1],
+[2, "Hunter's Net", "0", "Hidden", "Item", "Trap", "Ranger", "2{A}: When an enemy hero attacks, Fatigue it. (It doesn't ready at your next Dawn.)", 1],
+[2, "Deadfall", "0", "Hidden", "Item", "Trap", "Ranger", "2{A}: When an enemy attacks, deal 1 damage to it for each card in your inventory, this one included. Piercing 1.", 1],
+[2, "Trip Line", "0", "Hidden", "Item", "Trap", "Ranger", "1{A}: When an enemy hero attacks, it gets -1 Strength for that attack. You may reveal another Trap in this window without exhausting a hero.", 1],
+[2, "No Surprises", "2", "", "Tactic", "", "Generic", "Destroy target face-down card in an opponent's inventory.", 1],
 /* Set 2 (Artificer, Nov 12, 2026): only shown to accounts with Set 2 access (SET2_CARDS) */
 [2, "Copper Ingot", "1", "", "Item", "Material", "Generic", "Exile: Gain 1 Aura.", 2],
 [2, "Iron Ingot", "1", "", "Item", "Material", "Generic", "Exile: Target ally gets +2 Defense until end of turn.", 2],
@@ -404,6 +409,8 @@ const RAW_HEROES=[
 ["Deeg Farsight", "Ranger", "0", "1", "1", "16", "When this hero has a Bow equipped, he may activate an arrow from your hand instead of your inventory by paying 1 more Aura.", 2],
 ["Jess Naturecaller", "Druid", "0", "0", "2", "16", "{L3} When this hero reaches level 3, summon two 2/2 Wolves.\n{L6} When this hero reaches level 6, summon two 2/2 Wolves.", 2],
 ["Scrap Brute", "Barbarian", "0", "0", "1", "15", "This hero gets +1 Strength for each equipment in all discard piles.", 1],
+["Thornwatch Lurker", "Ranger", "0", "1", "1", "16", "While every inventory slot holds a face-down card, this hero can reveal Traps while exhausted.\n{L3} At Dawn, if every inventory slot holds a face-down card, draw a card.", 1],
+["Snaremaster Orrin", "Ranger", "0", "1", "1", "16", "Once per round, when a Trap you revealed resolves, put it back face down in its slot instead of discarding it.\n{L3} Traps you reveal deal 1 additional damage.", 1],
 ["Wren Partsfinder", "Artificer", "0", "1", "2", "15", "Exhaust: Look at the top 3 cards of your library. You may put an item from among them into your hand. Put the rest on the bottom of your library.\n{L3} Exhaust: Search your library for an item, put it into your hand, then shuffle your library.", 4],
 ["Material Bender", "Artificer", "0", "1", "2", "15", "Double the first ability of an item this hero plays or activates each turn. (It resolves twice. Pay its costs once.)", 4],
 ["Val Craftsmith", "Artificer", "0", "1", "2", "15", "Once each turn, when this hero crafts, one of the ingredients may be any item in your inventory.", 3],
@@ -551,6 +558,7 @@ const DEPRECATED_EQUIP=[
 ["Drums of War", "", "Instrument", "Bard", "Other Heroes in your party gain +1 STR while this Hero is ready.", "1", "Two-Handed", "0", "0", 2]
 ];
 const DEPRECATED_CARDS=[
+[2, "Frailty", "2", "", "Spell", "", "Warlock", "Set a hero's Defense to 0 until end of turn.", 2],
 [2, "Ritual of Fang", "2", "", "Tactic", "", "Rogue", "Create a Viper Fang Dagger token.", 1],
 [2, "Bind", "1", "", "Tactic", "", "Barbarian", "This hero gets +1 Strength until end of turn.\n{L3} Also exhaust target hero with less Defense than this hero's Strength.", 2],
 [1, "Blood Price", "3", "Legendary", "Tactic", "", "Barbarian", "As an additional cost to play this card, this Barbarian loses X Health Points. It gets +X Strength until end of turn.", 4],

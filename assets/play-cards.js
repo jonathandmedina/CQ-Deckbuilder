@@ -343,6 +343,8 @@ def("Vonugutt's Choice",M(2,[{label:"Conjure a Spell Damage Pillar",run:c=>pilla
 def("Shatter",{t:[EQ],run(c){destroy(c,c.t[0])}});
 def("Disenchant",{t:[t("ench","enchantment")],run(c){destroy(c,c.t[0])}});
 def("Naturalize",{t:[ITEM],run(c){destroy(c,c.t[0])}});
+/* Dec 7 (update 68): No Surprises */
+def("No Surprises",{t:[t("item","target face-down card in an opponent's inventory",(s,o)=>o.kind==="card"&&!!o.fd)],run(c){destroy(c,c.t[0])}});
 def("Vandalize",{t:[PIL],run(c){destroy(c,c.t[0])}});
 def("Exile",{t:[t("nonHero")],run(c){destroy(c,c.t[0],true)}});
 def("Dissipate",{t:[t("nonHero","non-Hero object (cost 3 or less)",(s,o)=>!o.fd&&(o.tok||(parseInt((E.DB[o.id]||{}).cost,10)||0)<=3))],run(c){destroy(c,c.t[0])}}); /* Update 44: a face-down card's cost is hidden, so it can't be chosen */
@@ -404,10 +406,15 @@ S["Topaz"].gem=c=>{c.me.aura+=2;log(c,`${c.me.name} gains 2 Aura.`)};
 const hid=(name,when,ok,run)=>{S[name]=Object.assign(S[name]||{},{hidden:{when,ok,run}})};
 const atkr=(s,trig)=>E.find(s,trig.attacker);
 const isHeroAtk=(s,pid,trig)=>{const f=atkr(s,trig);return f&&f.o.kind==="hero"};
-hid("Bear Trap","attack",null,c=>{const a=atkr(c.s,c.trig);if(a)E.damage(c.s,{name:"Bear Trap"},a.o,3,{card:true})});
+hid("Bear Trap","attack",null,c=>{const a=atkr(c.s,c.trig);if(a)E.damage(c.s,{name:"Bear Trap"},a.o,3+E.trapBonus(c.s,c.pid),{card:true})});
+/* Dec 7 (update 68): new Ranger Traps */
+hid("Tripwire Volley","attack",(s,pid,trig)=>s.p[pid].inv.some(o=>!o.fd&&o.kind==="card"&&E.def(o).sub==="Arrow"&&E.itemCost(s,pid,null,o)+E.hiddenCost(s,pid,s.p[pid].inv.find(x=>x.fd&&x.name==="Tripwire Volley")||{id:-1})<=s.p[pid].aura),c=>{E.volleyStart(c.s,c.pid,c.actor)});
+hid("Hunter's Net","attack",isHeroAtk,c=>{const a=atkr(c.s,c.trig);if(!a)return;a.o.fat=(a.o.fat||0)+1;a.o.fl.fatRested=false;log(c,`Hunter's Net: ${a.o.name} is Fatigued (it won't ready at the next Dawn).`)});
+hid("Deadfall","attack",null,c=>{const a=atkr(c.s,c.trig);if(!a)return;const n=c.me.inv.length+1+E.trapBonus(c.s,c.pid);log(c,`Deadfall: ${n} damage to ${a.o.name} (1 for each card in the inventory, this one included). Piercing 1.`);E.damage(c.s,{name:"Deadfall"},a.o,n,{card:true,pierce:1})});
+hid("Trip Line","attack",isHeroAtk,c=>{c.mods.str=(c.mods.str||0)-1;c.mods.freeTrap=true;log(c,"Trip Line: the attacker gets -1 STR for this attack. Another Trap may be revealed without exhausting a Hero.")});
 hid("Pitfall","attack",isHeroAtk,c=>{c.mods.cancel=true;const a=atkr(c.s,c.trig).o;const eq=E.eqList(a);eq.forEach(e=>E.unequip(c.s,e));log(c,eq.length?`Pitfall: ${a.name} loses all its equipment (to inventory).`:`Pitfall: ${a.name} has no equipment.`)});
 hid("Snare","attack",null,c=>{c.mods.str=(c.mods.str||0)-3;log(c,"The attacker gets -3 STR for this attack.")});
-hid("Spike Pit","attack",null,c=>{const a=atkr(c.s,c.trig).o;E.loseHp(c.s,a,2,"Spike Pit");E.stat(c.s,"dmg",c.pid,"Spike Pit",2);st(c,a,"wound",3)});
+hid("Spike Pit","attack",null,c=>{const f=atkr(c.s,c.trig);if(!f||f.o.dead)return;const a=f.o; /* Dec 7: no error when the attacker is already gone */E.loseHp(c.s,a,2,"Spike Pit");E.stat(c.s,"dmg",c.pid,"Spike Pit",2);st(c,a,"wound",3)});
 hid("Grapple","attack",null,c=>{c.mods.noDamage=true;const d=E.find(c.s,c.trig.target);if(d&&d.o.kind==="hero"&&!d.o.dead&&d.o.ex){d.o.ex=false;log(c,`Grapple: ${d.o.name} readies.`)}});
 /* Into the Trees: cancel an enemy attack on, or an enemy card/ability targeting, a friendly Hero */
 hid("Into the Trees",["attack","card"],(s,pid,trig)=>{if(trig.kind==="attack"){const f=E.find(s,trig.target);return f&&f.pid===pid&&f.o.kind==="hero"}

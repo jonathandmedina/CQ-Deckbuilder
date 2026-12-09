@@ -406,12 +406,16 @@ S["Topaz"].gem=c=>{c.me.aura+=2;log(c,`${c.me.name} gains 2 Aura.`)};
 const hid=(name,when,ok,run)=>{S[name]=Object.assign(S[name]||{},{hidden:{when,ok,run}})};
 const atkr=(s,trig)=>E.find(s,trig.attacker);
 const isHeroAtk=(s,pid,trig)=>{const f=atkr(s,trig);return f&&f.o.kind==="hero"};
-hid("Bear Trap","attack",null,c=>{const a=atkr(c.s,c.trig);if(a)E.damage(c.s,{name:"Bear Trap"},a.o,3+E.trapBonus(c.s,c.pid),{card:true})});
+hid("Bear Trap","attack",null,c=>{const a=atkr(c.s,c.trig);if(a)E.damage(c.s,{name:"Bear Trap"},a.o,3,{card:true})});
 /* Dec 7 (update 68): new Ranger Traps */
 hid("Tripwire Volley","attack",(s,pid,trig)=>s.p[pid].inv.some(o=>!o.fd&&o.kind==="card"&&E.def(o).sub==="Arrow"&&E.itemCost(s,pid,null,o)+E.hiddenCost(s,pid,s.p[pid].inv.find(x=>x.fd&&x.name==="Tripwire Volley")||{id:-1})<=s.p[pid].aura),c=>{E.volleyStart(c.s,c.pid,c.actor)});
 hid("Hunter's Net","attack",isHeroAtk,c=>{const a=atkr(c.s,c.trig);if(!a)return;a.o.fat=(a.o.fat||0)+1;a.o.fl.fatRested=false;log(c,`Hunter's Net: ${a.o.name} is Fatigued (it won't ready at the next Dawn).`)});
-hid("Deadfall","attack",null,c=>{const a=atkr(c.s,c.trig);if(!a)return;const n=c.me.inv.length+1+E.trapBonus(c.s,c.pid);log(c,`Deadfall: ${n} damage to ${a.o.name} (1 for each card in the inventory, this one included). Piercing 1.`);E.damage(c.s,{name:"Deadfall"},a.o,n,{card:true,pierce:1})});
-hid("Trip Line","attack",isHeroAtk,c=>{c.mods.str=(c.mods.str||0)-1;c.mods.freeTrap=true;log(c,"Trip Line: the attacker gets -1 STR for this attack. Another Trap may be revealed without exhausting a Hero.")});
+hid("Deadfall","attack",null,c=>{const a=atkr(c.s,c.trig);if(!a)return;const n=c.me.inv.length+1;log(c,`Deadfall: ${n} damage to ${a.o.name} (1 for each card in the inventory, this one included).`);E.damage(c.s,{name:"Deadfall"},a.o,n,{card:true})}); /* Dec 9 (update 69): no Piercing */
+/* Dec 9 (update 69): Trip Line: choose one: you draw a card, or target party discards a card; another Trap may be revealed without exhausting a hero */
+hid("Trip Line","attack",null,c=>{c.mods.freeTrap=true;const ops=c.s.p.map((pl,i)=>i).filter(i=>i!==c.pid&&!E.sameTeam(c.s,i,c.pid));
+  E.ask(c.s,c.pid,"Trip Line: choose one",[{label:"You draw a card",v:"draw"}].concat(ops.map(i=>({label:`${c.s.p[i].name} discards a card`,v:String(i)}))),"tripLine",{name:"Trip Line"});log(c,"Trip Line: another Trap may be revealed without exhausting a hero.")});
+/* Dec 9 (update 69): Flush Out: when an enemy abides, exhaust it */
+hid("Flush Out","abide",null,c=>{const f=E.find(c.s,c.trig.hero);if(f&&!f.o.dead){f.o.ex=true;log(c,`Flush Out: ${f.o.name} is exhausted.`)}});
 hid("Pitfall","attack",isHeroAtk,c=>{c.mods.cancel=true;const a=atkr(c.s,c.trig).o;const eq=E.eqList(a);eq.forEach(e=>E.unequip(c.s,e));log(c,eq.length?`Pitfall: ${a.name} loses all its equipment (to inventory).`:`Pitfall: ${a.name} has no equipment.`)});
 hid("Snare","attack",null,c=>{c.mods.str=(c.mods.str||0)-3;log(c,"The attacker gets -3 STR for this attack.")});
 hid("Spike Pit","attack",null,c=>{const f=atkr(c.s,c.trig);if(!f||f.o.dead)return;const a=f.o; /* Dec 7: no error when the attacker is already gone */E.loseHp(c.s,a,2,"Spike Pit");E.stat(c.s,"dmg",c.pid,"Spike Pit",2);st(c,a,"wound",3)});

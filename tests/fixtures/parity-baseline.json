@@ -14,8 +14,8 @@
  {
   "seed": 7074,
   "winner": 0,
-  "round": 7,
-  "logHash": "8fc05914150202cab99d045bb46fe9854f83740f29144fa4eb3ba22006217814"
+  "round": 8,
+  "logHash": "59f306cae09122bd7d72205cea611fa6ce7b7471c2309279b4afe477fe98f816"
  },
  {
   "seed": 7111,
@@ -44,8 +44,8 @@
  {
   "seed": 7259,
   "winner": 1,
-  "round": 11,
-  "logHash": "a576088ff98acac89dc30934a8fda2916126f2071c5b5a12b631b2ae8aab814d"
+  "round": 8,
+  "logHash": "b045ef1e268a39d7d11ed1c92a12ba4b56b504db519372e9fb4eb572ec752d12"
  },
  {
   "seed": 7296,
@@ -73,9 +73,9 @@
  },
  {
   "seed": 7444,
-  "winner": 0,
-  "round": 9,
-  "logHash": "9f61a6b938fe3dbab0594245a238d740634ff7e3dd62f9a2813020301e369365"
+  "winner": 1,
+  "round": 15,
+  "logHash": "fdfb4e11e989a3a6cc72bcdd86460dc8408ee3d0798cd66766aa182b989b2bb3"
  },
  {
   "seed": 7481,
@@ -104,8 +104,8 @@
  {
   "seed": 7629,
   "winner": 0,
-  "round": 11,
-  "logHash": "3d0c85feb570cb0395fe1b6a5cc3ad34d1327f1a2b678fe8c52b2ed5c5364411"
+  "round": 9,
+  "logHash": "33cfaefd6089334abc68461aa5173580866e57c2228d7874bffecffb687d9c56"
  },
  {
   "seed": 7666,
@@ -134,8 +134,8 @@
  {
   "seed": 7814,
   "winner": 1,
-  "round": 11,
-  "logHash": "cd991e245f631cfa9f76d8a6080714c70e4c04345e3331bf66772664e2bd1c7f"
+  "round": 8,
+  "logHash": "dba3a80eecb1d423f47a6d79261c61f66d48135eeb6b4c17cf4d27c777497fbc"
  },
  {
   "seed": 7851,
@@ -164,8 +164,8 @@
  {
   "seed": 7999,
   "winner": 0,
-  "round": 7,
-  "logHash": "7f44e81a21a8480551960fbc8144ab0a468e1af3c23617c56735b960f9775a76"
+  "round": 10,
+  "logHash": "f88bf7845a48c048df0ea597b308d56e7b781fe232706738cd21486863a2eecd"
  },
  {
   "seed": 8036,
@@ -194,8 +194,8 @@
  {
   "seed": 8184,
   "winner": 0,
-  "round": 7,
-  "logHash": "8233361b82689d0bf6d3a34c7d9dcce7e96387c75981b2ca342e5805c1a3eccf"
+  "round": 10,
+  "logHash": "2d94999bdefb92e5637f630627ba3ca8919e0e321d4a6112b9490b5f7e4b9f17"
  },
  {
   "seed": 8221,
@@ -224,8 +224,8 @@
  {
   "seed": 8369,
   "winner": 1,
-  "round": 10,
-  "logHash": "6c02c33e1e17ef33ff5a78677f45dd87853d9777354e6c12ac57e5c4629de65e"
+  "round": 6,
+  "logHash": "4d8903441ba4e5975998f95243bd452f1a243f814f9844ecf1ebd6f22eaab492"
  },
  {
   "seed": 8406,

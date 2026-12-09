@@ -1,7 +1,7 @@
 # Riverstead
 *Official Rules*
 
-*Version: December 7, 2026 (update 68: Frailty deprecated; new Ranger Traps; Trip Line and Thornwatch Lurker reveal exceptions)*
+*Version: December 9, 2026 (update 69: Abiding opens a trigger window; Trap changes)*
 
 ## 1. Welcome to Riverstead
 
@@ -330,7 +330,7 @@ Each Hero can level up once per round, up to Level 6. Every two levels a Hero ga
 
 ### Abide
 
-The Hero Abides: for the rest of this round it acts **last**, after the Closer (at the Last step of the Position marker). Party order doesn’t change. Abiding uses the Hero’s action but doesn’t exhaust it. Only one of your Heroes can Abide each round.
+The Hero Abides: for the rest of this round it acts **last**, after the Closer (at the Last step of the Position marker). Party order doesn’t change. Abiding uses the Hero’s action but doesn’t exhaust it. Only one of your Heroes can Abide each round. Abiding opens a trigger window like any other action, so Hidden cards that respond to it (such as Flush Out) can be revealed.
 
 ### Inventory Actions
 

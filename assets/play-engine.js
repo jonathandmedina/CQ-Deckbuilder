@@ -898,13 +898,17 @@ E.hiddenCost=hiddenCost;
 /* Heroes that can be exhausted to reveal this Hidden card (the player chooses one; update 27) */
 /* Dec 7 (update 68): every inventory slot holds a face-down card (Thornwatch Lurker) */
 function invAllFd(s,pid){const pl=P(s,pid);return pl.inv.length>=E.slots(s,pid)&&pl.inv.every(o=>o.fd)}E.invAllFd=invAllFd;
+/* Dec 9 (update 69): every inventory slot holds a card (Thornwatch Lurker can reveal Traps while exhausted) */
+function invFull(s,pid){return P(s,pid).inv.length>=E.slots(s,pid)}E.invFull=invFull;
 /* Dec 7: Snaremaster Orrin {L3}: Traps you reveal deal 1 additional damage */
-E.trapBonus=(s,pid)=>living(P(s,pid)).some(h=>h.name==="Snaremaster Orrin"&&h.lvl>=3)?1:0;
+/* Dec 9 (update 69): Snaremaster Orrin {L3}: whenever a Trap you reveal resolves, Wound the enemy that triggered it (was +1 damage) */
+function trapEnemy(s,pid,trig){if(!trig)return null;const u=trig.attacker||trig.hero||(trig.src&&trig.src.uid);const f=u?find(s,u):null;return f&&!f.o.dead&&(f.o.kind==="hero"||f.o.kind==="summon")&&!sameTeam(s,ctrl(s,f.o),pid)?f.o:null}E.trapEnemy=trapEnemy;
+function orrinWound(s,pid,d,trig){if(d.sub!=="Trap"||!living(P(s,pid)).some(h=>h.name==="Snaremaster Orrin"&&h.lvl>=3))return;const t=trapEnemy(s,pid,trig);if(!t)return;addStatus(s,t,"wound",1);log(s,`Snaremaster Orrin: ${t.name} is Wounded.`,pid)}
 function revealHeroes(s,pid,o,pr){const d=def(o);const hs=hiddenScript(o);const tr=pr&&pr.trig;
   /* Dec 7: Trip Line lets you reveal another Trap in this window without exhausting a Hero */
   if(pr&&pr.mods&&pr.mods.freeTrap&&d.sub==="Trap"){const l=living(P(s,pid));return l.length?[l[0]]:[]}
   const ex=hs&&hs.excl&&tr?[tr.hero,tr.target].concat(tr.targets||[]).filter(Boolean):[];
-  const hs2=living(P(s,pid)).filter(h=>(!h.ex||(h.name==="Thornwatch Lurker"&&d.sub==="Trap"&&invAllFd(s,pid)))&&!ex.includes(h.uid)&&(d.cls==="Generic"||heroIs(h,d.cls)));
+  const hs2=living(P(s,pid)).filter(h=>(!h.ex||(h.name==="Thornwatch Lurker"&&d.sub==="Trap"&&invFull(s,pid)))&&!ex.includes(h.uid)&&(d.cls==="Generic"||heroIs(h,d.cls)));
   /* update 29: Hand of the Protector can be revealed by exhausting a ready summon instead of a Hero */
   return hs&&hs.summonPay?hs2.concat(P(s,pid).bf.filter(o=>o.kind==="summon"&&!o.ex&&!ex.includes(o.uid))):hs2}
 function revealHero(s,pid,o,pr,uid){const l=revealHeroes(s,pid,o,pr);return(uid&&l.find(h=>h.uid===uid))||l[0]}
@@ -1070,7 +1074,8 @@ function doAct(s,pid,a){const pl=P(s,pid);
   if(a.type==="eqAct"){const f=find(s,a.uid);const x=(root.CQ_EQACT||{})[f.o.name];if(x.cost)pay(s,pid,actor,x.cost);burdenFat(s,actor);log(s,`${actor.name} uses ${f.o.name}.`,pid);
     withSrc(s,f.o.name,()=>x.run(mkCtx(s,pid,actor,DB[f.o.id]||{name:f.o.name},f.o,a.targets||[])));checkDeaths(s);return}
   if(a.type==="level"){actor.ex=true;levelUp(s,actor,a.stat,true);draw(s,pid,1);actor.fl.leveled=s.round;return}
-  if(a.type==="step"){actor.fl.stepped=s.round;log(s,`${actor.name} Abides and will act last this round, after the Closer.`,pid);return}
+  if(a.type==="step"){actor.fl.stepped=s.round;log(s,`${actor.name} Abides and will act last this round, after the Closer.`,pid);
+    /* Dec 9 (update 69): Abiding opens a response window (Flush Out) */queueResolve(s,pid,{k:"none"},{kind:"abide",hero:actor.uid,src:actor,pid});return}
   if(a.type==="ability"){const ab=HS()[actor.name][a.idx];const c=abilityCost(s,pid,actor,ab);if(ab.ex!==false)actor.ex=true;pay(s,pid,actor,c);burdenFat(s,actor);
     log(s,`${actor.name} uses its ability${ab.label?`: ${ab.label}`:""}.`,pid);
     const trig={kind:"card",ability:true,src:actor,pid,targets:a.targets||[],cost:c,cls:actor.cls,type:"Ability",idx:a.idx};
@@ -1324,6 +1329,7 @@ function doReveal(s,pid,o,pr,heroUid){const pl=P(s,pid);const d=def(o);const h=r
     /* Dec 7: Forest Scout. Your first Trap each turn triggers twice; {L3} your Traps trigger twice */
     {const sc=d.sub==="Trap"?living(pl).filter(x=>x.name==="Forest Scout"):[];const l3=sc.some(x=>x.lvl>=3);
       if(sc.length&&(l3||pl.fl.scoutRound!==s.round)){pl.fl.scoutRound=s.round;log(s,`Forest Scout: ${d.name} triggers again.`,pid);withSrc(s,d.name,()=>hs.run(ctx))}}
+    orrinWound(s,pid,d,pr.trig);
     if(pr.mods.prevent||pr.mods.preventAll)pr.mods.by=pr.mods.by||d.name;
     if(pr.trig&&pr.trig.kind==="attack"&&(pr.mods.cancel||pr.mods.noDamage)&&!pr.mods.by){pr.mods.by=d.name;const t2=resolveTarget(s,pr.trig.target);const n=Math.max(0,(pr.trig.str||0)-(t2&&!t2.dead?defOf(s,t2):0));stat(s,"prev",pid,d.name,n)}
     const keep=hs.keep?hs.keep(ctx):false;if(keep)pl.inv.push(o);
@@ -1355,6 +1361,10 @@ function volleyNext(s,pid,d){const pl=P(s,pid);const h=heroByUid(s,d.h);const f=
   log(s,`Tripwire Volley: ${h.name} activates ${o.name} (${c} Aura)${tgtTxt(s,d.tg)}. It doesn't exhaust a Hero.`,pid);
   const trig={kind:"card",item:true,src:h,pid,targets:d.tg,cost:c,cls:def(o).cls,type:"Item",name:o.name,noHidden:true};
   queueResolve(s,pid,{k:"item",actor:h.uid,item:o.uid,itemName:o.name,targets:d.tg,modes:[],arrow:true,refire:false},trig)}
+/* Dec 9 (update 69): Trip Line: choose one: you draw a card, or target party discards a card */
+ASK.tripLine=(s,pid,pr,v)=>{if(v==="draw"){log(s,`Trip Line: ${P(s,pid).name} draws a card.`,pid);draw(s,pid,1);return}
+  const tp=+v;const tpl=P(s,tp);if(!tpl||!tpl.hand.length){log(s,`Trip Line: ${tpl?tpl.name:"that party"} has no card to discard.`,pid);return}
+  log(s,`Trip Line: ${tpl.name} discards a card.`,pid);pushChoose(s,tp,{title:"Trip Line: discard a card",cards:tpl.hand.map(c=>c.uid),min:1,max:1,op:"discard"})};
 function trapGold(s,pid,d){if(d.sub!=="Trap")return;const n=living(P(s,pid)).filter(h=>h.name==="Beast Tracker").length;if(n){P(s,pid).gold+=n;log(s,`Beast Tracker: ${P(s,pid).name} gains ${n} Gold.`,pid)}}
 function afterCancel(s,pr){const c=pr.cont;if(c.k==="card"||c.k==="itemcard"||(c.k==="equip"&&!c.inv)){const pl=P(s,pr.trig.pid);pl.disc.push(c.card)}}
 function resolveCont(s,pid,cont,mods){
@@ -1849,7 +1859,10 @@ E.visDiff=function(b,a,evs){const out=[];if(!b||!a||!b.p||!a.p||b.p.length!==a.p
   /* inventories: an item that went from one player to the other is one event */
   const invOff={},invOn=[];
   a.p.forEach((pa,pid)=>{const pb=b.p[pid];pb.inv.forEach(o=>{if(!pa.inv.some(z=>z.u===o.u))invOff[o.u]={pid,o}});pa.inv.forEach(o=>{if(!pb.inv.some(z=>z.u===o.u))invOn.push({pid,o})})});
-  invOn.forEach(({pid,o})=>{const f=invOff[o.u];if(f){delete invOff[o.u];out.push({k:"inv",pid,v:1,id:o.id,name:o.name,from:f.pid});return}
+  invOn.forEach(({pid,o})=>{let f=invOff[o.u];if(f)delete invOff[o.u];
+    /* Dec 9: a face-down card that changes hands (Valdo) gets a new stand-in in a redacted view: pair it with the hidden card that left the other inventory */
+    if(!f&&o.id==null){const k=Object.keys(invOff).find(k2=>invOff[k2].pid!==pid&&invOff[k2].o.id==null);if(k){f=invOff[k];delete invOff[k]}}
+    if(f){out.push({k:"inv",pid,v:1,id:o.id,name:o.name,from:f.pid});return}
     if(take(q=>q.k==="play"&&q.pid===pid&&(q.id||null)===o.id))return;out.push({k:"inv",pid,v:1,id:o.id,name:o.name})});
   for(const u in invOff){const{pid,o}=invOff[u];if(o.name==null||!destroyed(o.id,o.name))out.push({k:"inv",pid,v:-1,id:o.id,name:o.name})}
   a.p.forEach((pa,pid)=>{const pb=b.p[pid];

@@ -23,9 +23,9 @@ ok(E.DB[idOf("No Surprises")]&&E.DB[idOf("No Surprises")].cls==="Generic","No Su
 /* Deadfall: 1 per inventory card incl. itself, Piercing 1 */
 {const s=mk();card(s,1,"Potion");card(s,1,"Antidote");const tr=card(s,1,"Deadfall");const{att}=attack(s);const hp0=E.hp(s,att);reveal(s,tr.uid,"Deadfall");decline(s);
  ok(hp0-E.hp(s,att)>=3,"Deadfall deals 3 (3 cards): "+(hp0-E.hp(s,att)));ok(/Deadfall: 3 damage/.test(L(s)),"logged 3")}
-/* Trip Line: -1 STR, then another Trap without exhausting a Hero */
+/* Trip Line (Update 69 text): choose one, then another Trap without exhausting a Hero */
 {const s=mk();const tl=card(s,1,"Trip Line");const bt=card(s,1,"Bear Trap");s.p[1].heroes.forEach((h,i)=>{if(i>0)h.ex=true});
- const{att}=attack(s);const hp0=E.hp(s,att);reveal(s,tl.uid,"Trip Line");ok(s.p[1].heroes.every(h=>h.ex),"all B heroes exhausted after Trip Line");
+ const{att}=attack(s);const hp0=E.hp(s,att);reveal(s,tl.uid,"Trip Line");while(s.pend[0]&&s.pend[0].type==="ask")E.act(s,1,{type:"ask",i:0});ok(s.p[1].heroes.every(h=>h.ex),"all B heroes exhausted after Trip Line");
  reveal(s,bt.uid,"Bear Trap with no ready hero");ok(/without exhausting a Hero \(Trip Line\)/.test(L(s)),"free reveal logged");decline(s);ok(hp0-E.hp(s,att)>=3,"Bear Trap hit")}
 /* without Trip Line, no reveal when every hero is exhausted */
 {const s=mk();const bt=card(s,1,"Bear Trap");s.p[1].heroes.forEach(h=>h.ex=true);attack(s);ok(!E.options(s,1).some(o=>o.type==="reveal"),"no reveal with all heroes exhausted")}
@@ -41,7 +41,7 @@ ok(E.DB[idOf("No Surprises")]&&E.DB[idOf("No Surprises")].cls==="Generic","No Su
  ok(s.p[1].inv.includes(bt)&&bt.fd,"Bear Trap back face down");ok(!s.p[1].disc.some(c=>c.uid===bt.uid),"not discarded");
  s.pend=[];s.prio=0;s.p[1].heroes[1].ex=false;const att2=s.p[0].heroes[1];E.act(s,0,{type:"attack",att:att2.uid,targets:[s.p[1].heroes[1].uid]});reveal(s,bt.uid,"Bear Trap again");decline(s);
  ok(!s.p[1].inv.includes(bt),"second time the same round it's discarded")}
-{const s=mk(["h:Snaremaster Orrin","h:Wild Archer","h:Hawkeye"]);s.p[1].heroes[0].lvl=3;const bt=card(s,1,"Bear Trap");const{att}=attack(s);const hp0=E.hp(s,att);reveal(s,bt.uid,"Bear Trap L3");decline(s);ok(hp0-E.hp(s,att)===4,"Orrin L3: Bear Trap deals 4 ("+(hp0-E.hp(s,att))+")")}
+{const s=mk(["h:Snaremaster Orrin","h:Wild Archer","h:Hawkeye"]);s.p[1].heroes[0].lvl=3;const bt=card(s,1,"Bear Trap");const{att}=attack(s);const hp0=E.hp(s,att);const w0=att.st.wound||0;reveal(s,bt.uid,"Bear Trap L3");decline(s);ok(hp0-E.hp(s,att)===3&&(att.st.wound||0)===w0+1,"Orrin L3 (Update 69): Bear Trap deals 3 and Wounds the attacker")}
 /* Tripwire Volley: the revealing Ranger activates an Arrow, paying its cost, without another exhaust */
 {const s=mk();const tv=card(s,1,"Tripwire Volley");const ar=card(s,1,"Serrated Arrow",false);const{att}=attack(s,0,1);const hp0=E.hp(s,att);const a0=s.p[1].aura;
  reveal(s,tv.uid,"Tripwire Volley");let q=s.pend[0];ok(q&&q.type==="ask"&&q.op==="volleyPick","asks which Arrow");E.act(s,1,{type:"ask",i:0});

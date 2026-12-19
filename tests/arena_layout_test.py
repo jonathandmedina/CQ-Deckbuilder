@@ -3,7 +3,7 @@ Serves the repo locally, stubs Supabase (no network) and drives AI games. Every 
 (touch on for the iPad sizes): no page scroll, no overlap between Heroes, hand, action panel, Pass round, piles and the pop-up
 stack, a hand of 8, summons stacking and paging on both sides, dead Heroes, the center pop-ups, and Trials / Set 2 / Set 3 boards.
 Screenshots go to "Claude outputs/arena-layout/" (not committed). Needs Python 3.9+ and Playwright (pip install playwright; playwright install chromium)."""
-import functools, http.server, json, os, socketserver, sys, threading
+import functools, http.server, json, os, re, socketserver, sys, threading
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -215,6 +215,15 @@ def main():
         check(pg.evaluate("!document.querySelector('.pl-game.ar')&&!!document.querySelector('#play-root .pl-mid')&&localStorage.getItem('cq.play.layout')==='classic'"), "dock: Layout button didn't switch to Classic")
         pg.evaluate("document.querySelector('[data-dk=layout]').click()"); pg.wait_for_timeout(250)
         check(pg.evaluate("!!document.querySelector('.pl-game.ar')"), "dock: Layout button didn't switch back to Arena")
+        # the site's menu bar stays hidden and the page is locked (no bounce); the dock's Menu still opens the bar; Help shows the screen readout
+        check(pg.evaluate("getComputedStyle(document.querySelector('header.top')).display==='none'&&getComputedStyle(document.body).position==='fixed'&&getComputedStyle(document.documentElement).overflow==='hidden'"), "page lock: menu bar showing or page not locked in Arena")
+        pg.evaluate("document.querySelector('[data-dk=menu]').click()"); pg.wait_for_timeout(350)
+        check(pg.evaluate("getComputedStyle(document.querySelector('header.top')).display!=='none'&&document.querySelector('header.top').getBoundingClientRect().top>=-1"), "page lock: the dock's Menu doesn't show the menu bar")
+        pg.evaluate("document.querySelector('[data-dk=menu]').click()"); pg.wait_for_timeout(350)
+        pg.evaluate("document.querySelector('[data-dk=help]').click()"); pg.wait_for_timeout(150)
+        diag = pg.evaluate("(document.querySelector('#pl-dock .dk-diag')||{}).textContent||''")
+        check(bool(re.search(r"Screen \d+×\d+.*board 0–\d+.*Arena", diag)), f"Help: no screen readout: {diag!r}")
+        pg.evaluate("document.querySelector('[data-dk=help]').click()"); pg.wait_for_timeout(100)
         # Account page: "Show pop-ups during games" off means no center pop-ups (round and phase banners included)
         pg.evaluate("CQPop.clear();CQPop.push({who:'AI',cardId:null,verb:'plays',name:'Before',dest:'',sub:'',actorU:null,targetU:[]})"); pg.wait_for_timeout(100)
         check(pg.evaluate("CQPop.count()") == 1, "pop-ups: a pop-up didn't show before turning them off")

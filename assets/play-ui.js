@@ -511,6 +511,12 @@ const TCSS=`/* Trials board (Plan B+C): boss bar, Golems, compact helper parties
 const ACSS=`/* Arena board layout (Dec 18, 2026). Everything is under #play-root.pl-arena, so Classic's CSS and markup are untouched.
    One width, --hw (a Hero card), set by arenaFit from the screen, sizes the board; the hand uses --hcw. */
 html.pl-arena-on #pl-menutab,html.pl-arena-on #pl-fstab{display:none!important}
+/* Dec 18 (iPad Home Screen app): the site's top menu bar stays out of the way unless you open it from the ⚙ dock's Menu, and the page
+   itself can't be scrolled or pulled (no rubber-band bounce that drags the board down) */
+html.pl-arena-on:not(.pl-menu):not(.pl-pmenu) header.top{display:none!important}
+html.pl-arena-on,html.pl-arena-on body{overflow:hidden!important;overscroll-behavior:none;height:100%}
+html.pl-arena-on body{position:fixed;inset:0;margin:0;padding:0!important}
+#pl-dock .dk-diag{font-size:.72rem;line-height:1.35;opacity:.75;overflow-wrap:anywhere;margin-top:8px}
 #play-root.pl-arena .pl-game.ar{position:fixed;inset:0;z-index:20;margin:0;display:block;height:auto;max-width:none;box-sizing:border-box;overflow:hidden;
   padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
   background:radial-gradient(90% 60% at 50% 50%,#2c1d12 0%,#1a110a 62%,#0d0805 100%);color:#f3e6cf;--gold:#ffc100;--brass:#c79028;--wood:#6b4a2a}
@@ -972,9 +978,15 @@ function dockPanel(p,k){const s=U.s;if(!s)return;
   if(k==="log"){if(!p.dataset.built){p.innerHTML=dkHead("Game log")+`<div class="dk-log pl-log" aria-live="polite"></div><div class="dk-legend"><span>Green ring = Hero acting now</span><span>Red ring = can be targeted</span><span>Tilted = exhausted</span></div><div class="dk-acts"><button type="button" class="btn sm" data-pa="export-log" title="Download the full game log as a text file">Export log</button></div>`;p.dataset.built="1"}
     const lg=p.querySelector(".dk-log");const n=s.log.length;if(lg.dataset.n===String(n)&&lg.dataset.g===String(U.gameKey))return;const atB=lg.scrollTop+lg.clientHeight>=lg.scrollHeight-20;lg.innerHTML=logHTML(s);lg.dataset.n=n;lg.dataset.g=U.gameKey;if(atB||!p.classList.contains("on"))lg.scrollTop=lg.scrollHeight;return}
   if(k==="help"){const fix=U.dockFix||"";const give=U.net&&!U.spec?'<button class="btn" data-pa="do" data-a=\'{"type":"giveAction"}\' title="Let your opponent resolve something by hand (a card they control, a choice). Control comes back to you without using your action.">Grant opponent an action</button>':"";
-    const key=(fix?1:0)+"|"+(give?1:0)+"|"+(s.trials?1:0);if(p.dataset.key===key)return;p.dataset.key=key;
+    const key=(fix?1:0)+"|"+(give?1:0)+"|"+(s.trials?1:0);if(p.dataset.key===key){diagLine(p);return}p.dataset.key=key;
     p.innerHTML=dkHead("Help")+`<p class="dk-note">${fix?"Fix something the game got wrong.":"Rules fix is available when it's your action in the Battle Phase."}${give?" You can also hand control to your opponent for a moment.":""}</p>
-      <div class="dk-acts">${fix?fix.replace('class="btn sm pl-fix"','class="btn pl-fix"'):'<button class="btn" disabled>Rules fix</button>'}${give}<button class="btn" data-pa="${s.trials?"trules":"rules"}">${s.trials?"Trials rules":"Rules"}</button></div>`}}
+      <div class="dk-acts">${fix?fix.replace('class="btn sm pl-fix"','class="btn pl-fix"'):'<button class="btn" disabled>Rules fix</button>'}${give}<button class="btn" data-pa="${s.trials?"trules":"rules"}">${s.trials?"Trials rules":"Rules"}</button></div><p class="dk-note dk-diag"></p>`;diagLine(p)}}
+/* Dec 18: a one-line screen readout at the bottom of Help (window and visible size, safe areas, page scroll, the board's box, Home Screen
+   app or full screen), so a screenshot from an iPad shows what the screen is doing */
+function diagLine(p){const el=p.querySelector(".dk-diag");if(!el)return;try{const pr=document.createElement("div");pr.style.cssText="position:fixed;visibility:hidden;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px)";document.body.appendChild(pr);const cs=getComputedStyle(pr);const sa=[cs.paddingTop,cs.paddingRight,cs.paddingBottom,cs.paddingLeft].map(v=>parseInt(v)||0).join("/");pr.remove();
+  const vv=window.visualViewport,g=document.querySelector("#play-root .pl-game"),gr=g?g.getBoundingClientRect():null,hd=document.querySelector("header.top"),hr=hd?hd.getBoundingClientRect():null;
+  const sa2=matchMedia("(display-mode: standalone)").matches||navigator.standalone===true;
+  el.textContent=`Screen ${innerWidth}×${innerHeight} (device ${screen.width}×${screen.height})${vv?` · visible ${Math.round(vv.width)}×${Math.round(vv.height)} at ${Math.round(vv.offsetTop)}`:""} · safe ${sa} · scroll ${Math.round(scrollY)}/${Math.round(document.scrollingElement?document.scrollingElement.scrollTop:0)} · board ${gr?Math.round(gr.top)+"–"+Math.round(gr.bottom):"none"} · menu ${hr&&getComputedStyle(hd).display!=="none"?Math.round(hr.top)+"–"+Math.round(hr.bottom):"hidden"} · ${U.arena?"Arena":"Classic"} · ${sa2?"Home Screen app":"browser"}${document.fullscreenElement||document.webkitFullscreenElement?" · full screen":""}`}catch(e){el.textContent="Screen info unavailable"}}
 /* ---------- win tracking for Best Decks ---------- */
 const newGid=()=>"g"+Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function deckMeta(d){return{name:(d.name||"Untitled deck").replace(/ \(starter\)$/,"").slice(0,80),heroes:d.heroes.slice(0,3),cards:Object.assign({},d.cards)}}

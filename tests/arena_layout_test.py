@@ -215,6 +215,17 @@ def main():
         check(pg.evaluate("!document.querySelector('.pl-game.ar')&&!!document.querySelector('#play-root .pl-mid')&&localStorage.getItem('cq.play.layout')==='classic'"), "dock: Layout button didn't switch to Classic")
         pg.evaluate("document.querySelector('[data-dk=layout]').click()"); pg.wait_for_timeout(250)
         check(pg.evaluate("!!document.querySelector('.pl-game.ar')"), "dock: Layout button didn't switch back to Arena")
+        # Account page: "Show pop-ups during games" off means no center pop-ups (round and phase banners included)
+        pg.evaluate("CQPop.clear();CQPop.push({who:'AI',cardId:null,verb:'plays',name:'Before',dest:'',sub:'',actorU:null,targetU:[]})"); pg.wait_for_timeout(100)
+        check(pg.evaluate("CQPop.count()") == 1, "pop-ups: a pop-up didn't show before turning them off")
+        pg.evaluate("location.hash='#account'"); pg.wait_for_timeout(400)
+        check(pg.evaluate("!!document.getElementById('popPref')&&/Arena/.test(document.querySelector('.pop-pref').textContent)"), "pop-ups: Account setting missing or doesn't mention Arena")
+        pg.uncheck("#popPref"); pg.wait_for_timeout(150)
+        check(pg.evaluate("localStorage.getItem('cq.play.pops')") == "off" and pg.evaluate("CQPop.count()") == 0, "pop-ups: turning them off didn't save or clear the stack")
+        pg.evaluate("location.hash='#play'"); pg.wait_for_timeout(400)
+        pg.evaluate("CQPop.push({who:'AI',cardId:null,verb:'plays',name:'After',dest:'',sub:'',actorU:null,targetU:[]})")
+        pg.evaluate("__drive(s=>s.phase!=='battle')"); pg.wait_for_timeout(200)
+        check(pg.evaluate("!!document.querySelector('.pl-game.ar')&&CQPop.count()===0&&!document.querySelector('.ap-wrap:not([hidden]) .ap-ar,.ap-wrap:not([hidden]) .ap-more')"), "pop-ups: Arena still shows pop-ups with the setting off")
         check(not errs, f"setting: console errors {errs[:3]}"); ctx.close()
         # Trials, Set 2 and Set 3 boards in Arena
         PARTY = """(()=>{const d={id:'party1',name:'Test Party',heroes:['h:Ember Mage','h:Divine Knight'],cards:{},trials:true};

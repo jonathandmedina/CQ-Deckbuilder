@@ -508,7 +508,156 @@ const TCSS=`/* Trials board (Plan B+C): boss bar, Golems, compact helper parties
 .tr-loot{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin:10px 0}.tr-loot .lc{display:grid;gap:6px}.tr-loot select{width:100%}
 @media (max-width:760px){.tr-helpers.n2,.tr-helpers.n3{grid-template-columns:minmax(0,1fr)}.tr-helper .pl-zone{zoom:.8}.tr-hpb{width:110px}.tr-bar{gap:6px 10px;font-size:.84rem}}
 `;
-function injectCSS(){if(document.getElementById("pl-css"))return;const st=document.createElement("style");st.id="pl-css";st.textContent=CSS+TCSS;document.head.appendChild(st)}
+const ACSS=`/* Arena board layout (Dec 18, 2026). Everything is under #play-root.pl-arena, so Classic's CSS and markup are untouched.
+   One width, --hw (a Hero card), set by arenaFit from the screen, sizes the board; the hand uses --hcw. */
+html.pl-arena-on #pl-menutab,html.pl-arena-on #pl-fstab{display:none!important}
+#play-root.pl-arena .pl-game.ar{position:fixed;inset:0;z-index:20;margin:0;display:block;height:auto;max-width:none;box-sizing:border-box;overflow:hidden;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  background:radial-gradient(90% 60% at 50% 50%,#2c1d12 0%,#1a110a 62%,#0d0805 100%);color:#f3e6cf;--gold:#ffc100;--brass:#c79028;--wood:#6b4a2a}
+#play-root.pl-arena .ar-board{position:relative;height:100%;box-sizing:border-box;padding:0 12px;display:grid;column-gap:12px;
+  --sw:clamp(132px,calc(var(--hw,150px)*1.08),230px);--tw:min(calc(var(--hw,150px)*.9),calc((var(--hw,150px)*3 - 4px)/4));
+  grid-template-columns:minmax(0,1fr) var(--sw) auto var(--sw) minmax(0,1fr);
+  grid-template-rows:minmax(0,7fr) minmax(0,22fr) minmax(0,11fr) minmax(0,6fr) minmax(0,11fr) minmax(0,22fr) minmax(0,21fr)}
+#play-root.pl-arena .ar-ohandz{grid-area:1/2/2/5;position:relative;min-width:0}
+#play-root.pl-arena .ar-oinfo{grid-area:1/1/3/2;align-self:start;display:flex;flex-direction:column;align-items:flex-start;gap:5px;padding-top:10px;min-width:0}
+#play-root.pl-arena .ar-opile{grid-area:1/5/3/6;align-self:start;padding-top:10px;min-width:0}
+#play-root.pl-arena .ar-oinv{grid-area:2/2/3/3}
+#play-root.pl-arena .ar-ohero{grid-area:2/3/3/4}
+#play-root.pl-arena .ar-obf{grid-area:3/2/4/5}
+#play-root.pl-arena .ar-ofx{grid-area:3/5/4/6}
+#play-root.pl-arena .ar-ttop{grid-area:1/1/4/6;overflow:auto;min-height:0;padding-top:6px}
+#play-root.pl-arena .ar-band{grid-area:3/1/6/6;pointer-events:none}
+#play-root.pl-arena .ar-center{grid-area:4/1/5/6}
+#play-root.pl-arena .ar-mbf{grid-area:5/2/6/5}
+#play-root.pl-arena .ar-mfx{grid-area:5/5/6/6}
+#play-root.pl-arena .ar-macts{grid-area:5/1/7/3}
+#play-root.pl-arena .ar-mhero{grid-area:6/3/7/4}
+#play-root.pl-arena .ar-minv{grid-area:6/4/7/5}
+#play-root.pl-arena .ar-mname{grid-area:7/1/8/2;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-start;gap:5px;padding-bottom:14px;min-width:0}
+#play-root.pl-arena .ar-mres{grid-area:6/5/8/6;display:flex;flex-direction:column;justify-content:flex-end;align-items:flex-end;gap:6px;padding-bottom:76px;min-width:0}
+#play-root.pl-arena .ar-mhand{grid-area:7/2/8/5;position:relative;min-width:0}
+/* names, Aura, Gold, piles */
+#play-root.pl-arena .ar-nm{font:400 clamp(1.05rem,1.9vh,1.4rem)/1.1 "Pirata One",var(--display,serif);color:var(--gold);overflow-wrap:anywhere}
+#play-root.pl-arena .ar-tags{display:flex;flex-wrap:wrap;gap:4px}
+#play-root.pl-arena .ar-tag{font:700 .72rem/1 var(--body);padding:4px 8px;border-radius:999px;background:#0f0a06cc;border:1px solid var(--wood);color:#f3e6cf}
+#play-root.pl-arena .ar-tag.init{background:#c0392b;border-color:#c0392b;color:#fff}
+#play-root.pl-arena .ar-tag.act{background:#3fa34d;border-color:#3fa34d;color:#fff}
+#play-root.pl-arena .ar-pl{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:5px;padding:3px 10px;min-height:26px;border-radius:999px;background:#0f0a06cc;border:1px solid var(--wood);font:600 .8rem/1.1 var(--body);color:#f3e6cf;white-space:nowrap}
+#play-root.pl-arena button.ar-pl{cursor:pointer;min-height:32px}#play-root.pl-arena button.ar-pl:hover,#play-root.pl-arena button.ar-pl:focus-visible{border-color:var(--gold);color:#ffd98a}
+#play-root.pl-arena .ar-pl.on{border-color:var(--gold)}
+#play-root.pl-arena .ar-pl b{font-weight:800;color:#fff}
+#play-root.pl-arena .ar-au{flex-wrap:wrap;white-space:normal}
+#play-root.pl-arena .ar-au .cr{display:inline-block;width:11px;height:15px;clip-path:polygon(50% 0,100% 30%,100% 70%,50% 100%,0 70%,0 30%);background:linear-gradient(#bfe9ff,#3e7bfa)}
+#play-root.pl-arena .ar-au .cr.off{background:#26334f}
+#play-root.pl-arena .ar-gold{color:#ffe58a}#play-root.pl-arena .ar-gold .coin{width:12px;height:12px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fff3b0,#f5b82e 55%,#a86d0a);box-shadow:0 0 0 1px #6b4300}
+#play-root.pl-arena .ar-piles{display:flex;flex-wrap:wrap;gap:5px;justify-content:flex-end}
+#play-root.pl-arena .ar-mres .ar-mres-x{display:none}
+#play-root.pl-arena .ar-ptgt{outline:3px solid var(--warn,#FF8A70);min-height:44px}
+/* Heroes: same card size on both sides, party order left to right; the acting Hero glows */
+#play-root.pl-arena .ar-ohero,#play-root.pl-arena .ar-mhero{display:flex;align-items:center;justify-content:center;min-height:0;position:relative;z-index:3}
+#play-root.pl-arena .ar-heroes{display:grid;grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:var(--hw,150px);gap:10px;align-items:center}
+#play-root.pl-arena .ar-heroes .ph{position:relative}
+#play-root.pl-arena .ar-heroes .ph.hk>.ph-top{position:absolute;left:0;right:0;bottom:100%;z-index:4;justify-content:flex-start;gap:4px;padding:0 0 2px;pointer-events:none;min-height:0;white-space:nowrap}
+#play-root.pl-arena .ar-heroes .ph.hk>.ph-top>span:first-child{display:flex;gap:3px;min-width:0;overflow:hidden}#play-root.pl-arena .ar-heroes .ph.hk>.ph-top .mark,#play-root.pl-arena .ar-heroes .ph.hk>.ph-top .nta{margin-left:0}
+#play-root.pl-arena .ar-heroes .ph.hk>.ph-top>span:last-child{flex:none;margin-left:auto;font:700 .66rem/1 var(--body);letter-spacing:.04em;padding:2px 7px;border-radius:999px;background:#2f5fc4;color:#fff}
+#play-root.pl-arena .ar-heroes .ph.actor .hk-card{border-radius:10px;box-shadow:0 0 0 3px var(--gold),0 0 28px rgba(255,193,0,.6)}
+#play-root.pl-arena .ar-heroes .ph.ex:not(.dead) .ph-face{filter:grayscale(.6) brightness(.72)}
+/* battlefield: one row of up to 4 tiles (summons or stacks), ‹ › pages past 4 stacks */
+#play-root.pl-arena .ar-obf,#play-root.pl-arena .ar-mbf{display:flex;align-items:center;justify-content:center;min-height:0;min-width:0;position:relative;z-index:4}
+#play-root.pl-arena .ar-bf.paged{--tw:calc((var(--hw,150px)*3 - 108px)/4)}
+#play-root.pl-arena .ar-bf{position:relative;display:flex;align-items:center;gap:8px;max-height:100%;min-height:0}
+#play-root.pl-arena .ar-tiles{display:flex;align-items:center;justify-content:center;gap:8px;max-height:100%;min-height:0}
+#play-root.pl-arena .ar-tiles>.ps,#play-root.pl-arena .ar-stack>.ps,#play-root.pl-arena .ar-fan>.ps{width:var(--tw);min-width:0;max-width:200px;box-sizing:border-box;max-height:calc(11dvh - 6px);overflow:hidden;font-size:clamp(.66rem,calc(var(--hw,150px)*.074),.84rem);line-height:1.18;padding:4px 7px;border-radius:8px;background:#1b130c;color:#f3e6cf;border:2px solid var(--cc,var(--wood));box-shadow:0 6px 14px rgba(0,0,0,.6)}
+#play-root.pl-arena .ar-tiles .ps b,#play-root.pl-arena .ar-fan .ps b{font:400 1.12em/1.1 "Pirata One",var(--display,serif);color:#ffe3a3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#play-root.pl-arena .ar-tiles>.pp,#play-root.pl-arena .ar-stack>.pp,#play-root.pl-arena .ar-fan>.pp{background:#1b130c;color:#ffe3a3;border:2px solid var(--brass);font:400 .95rem/1.2 "Pirata One",var(--display,serif);padding:6px 12px;min-height:32px;display:inline-flex;align-items:center;cursor:pointer}
+#play-root.pl-arena .ar-empty{font-size:.78rem;color:#a8957a;font-style:italic}
+#play-root.pl-arena .ar-stack{position:relative;display:inline-flex}
+#play-root.pl-arena .ar-stack>.ps,#play-root.pl-arena .ar-stack>.pp{box-shadow:4px -4px 0 -1px #1b130c,4px -4px 0 1px var(--wood),8px -8px 0 -1px #1b130c,8px -8px 0 1px var(--wood),0 6px 14px rgba(0,0,0,.6);cursor:pointer}
+#play-root.pl-arena .ar-cnt{position:absolute;top:-10px;right:-12px;z-index:3;display:inline-flex;align-items:center;gap:2px;min-width:26px;height:26px;padding:0 6px;box-sizing:border-box;justify-content:center;border-radius:999px;background:var(--gold);color:#2a1606;font:800 .82rem/1 var(--body);box-shadow:0 2px 6px rgba(0,0,0,.6);pointer-events:none}
+#play-root.pl-arena .ar-cnt i{font-style:normal;margin-left:2px;color:#8a1c10}
+#play-root.pl-arena .ar-stack.cand>.ps,#play-root.pl-arena .ar-stack.cand>.pp{outline:3px solid var(--warn,#FF8A70);outline-offset:2px;animation:arGlow 1.1s ease-in-out infinite}
+@keyframes arGlow{50%{outline-color:rgba(255,138,112,.3)}}
+#play-root.pl-arena .ar-obf:has(.ar-stack.open),#play-root.pl-arena .ar-mbf:has(.ar-stack.open){z-index:12}
+#play-root.pl-arena .ar-fan{position:absolute;left:50%;bottom:calc(100% + 12px);transform:translateX(-50%);z-index:30;display:flex;gap:8px;padding:10px;border-radius:12px;background:rgba(27,19,12,.97);border:2px solid var(--gold);box-shadow:0 16px 40px rgba(0,0,0,.75)}
+#play-root.pl-arena .ar-obf .ar-fan{bottom:auto;top:calc(100% + 12px)}
+#play-root.pl-arena .ar-fan>.ps{max-height:none}
+#play-root.pl-arena .ar-pg{all:unset;box-sizing:border-box;width:44px;height:44px;flex:none;display:grid;place-items:center;border-radius:50%;cursor:pointer;font:700 1.6rem/1 var(--body);color:#ffe3a3;background:linear-gradient(#3a2817,#22170d);border:2px solid var(--brass);box-shadow:0 3px 0 #000}
+#play-root.pl-arena .ar-pg[disabled]{opacity:.35;cursor:default}
+#play-root.pl-arena .ar-pg.cand{border-color:var(--warn,#FF8A70);box-shadow:0 0 0 3px rgba(255,138,112,.4)}
+#play-root.pl-arena .ar-pgn{font:700 .74rem/1 var(--body);color:#d9c7a6;position:absolute;right:0;top:-6px;padding:2px 6px;border-radius:999px;background:#0f0a06cc}
+/* inventory: 2 × 2 (more slots: more rows) */
+#play-root.pl-arena .ar-oinv,#play-root.pl-arena .ar-minv{display:flex;align-items:center;min-height:0;min-width:0}
+#play-root.pl-arena .ar-oinv{justify-content:flex-end}#play-root.pl-arena .ar-minv{justify-content:flex-start}
+#play-root.pl-arena .ar-inv{position:relative;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:5px;width:min(100%,calc(var(--hw,150px)*.92));height:calc(100% - 22px);margin-top:16px}
+#play-root.pl-arena .ar-invl{position:absolute;left:0;bottom:100%;margin-bottom:2px;font:600 .66rem/1 var(--body);letter-spacing:.08em;text-transform:uppercase;color:#a8957a;white-space:nowrap}
+#play-root.pl-arena .ar-inv .pi{min-width:0;min-height:0;margin:0;padding:3px 5px;border-radius:7px;font-size:clamp(.6rem,calc(var(--hw,150px)*.062),.76rem);line-height:1.15;overflow:hidden;color:#a8957a;background:rgba(15,10,6,.55);border:2px dashed var(--wood);display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center}
+#play-root.pl-arena .ar-inv .pi.full{border:2px solid var(--cc,var(--brass));background:#2b1f15;color:#f3e6cf;cursor:pointer}
+#play-root.pl-arena .ar-inv .pi.full b{font:400 1.08em/1.05 "Pirata One",var(--display,serif);color:#ffe3a3}
+#play-root.pl-arena .ar-inv .pi.full span{font-size:.86em;color:#d9c7a6}
+#play-root.pl-arena .ar-inv .pi.fd{background:repeating-linear-gradient(45deg,#3b2150 0 6px,#2a1638 6px 12px);border-color:var(--brass);color:#e9dcff;font-style:normal;box-shadow:inset 0 0 0 3px #1a0e22}
+#play-root.pl-arena .ar-inv .pi.cand{outline:3px solid var(--warn,#FF8A70);outline-offset:1px}
+/* your acting Hero's actions */
+#play-root.pl-arena .ar-macts{display:flex;align-items:flex-end;justify-content:flex-end;min-height:0;position:relative;z-index:5;box-sizing:border-box;padding-top:calc(3.4dvh + 8px)}
+#play-root.pl-arena .ar-acts{box-sizing:border-box;width:min(100%,max(var(--sw),300px));max-height:100%;overflow:auto;padding:8px;border-radius:10px;background:rgba(27,19,12,.95);border:2px solid var(--gold);box-shadow:0 8px 24px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:6px}
+#play-root.pl-arena .ar-acts.none{display:none}
+#play-root.pl-arena .ar-acts h3{margin:0;font:400 1.1rem/1.1 "Pirata One",var(--display,serif);color:var(--gold);overflow-wrap:anywhere}
+#play-root.pl-arena .ar-ab{display:grid;grid-template-columns:minmax(0,1fr);gap:6px}
+#play-root.pl-arena .ar-ab:has(>:nth-child(5)){grid-template-columns:repeat(2,minmax(0,1fr))}
+#play-root.pl-arena .ar-ab:has(>:nth-child(7)){grid-template-columns:repeat(3,minmax(0,1fr))}#play-root.pl-arena .ar-ab:has(>:nth-child(7)) .btn{padding:3px 4px;font-size:clamp(.7rem,1.55dvh,.84rem)}
+#play-root.pl-arena .ar-ab .btn{min-height:44px;margin:0;padding:4px 8px;font-size:clamp(.76rem,1.7dvh,.9rem);line-height:1.1;white-space:normal;justify-content:center;text-align:center}
+#play-root.pl-arena .ar-ab .btn .plus{margin-right:2px}
+#play-root.pl-arena .ar-ab .btn.atk{background:linear-gradient(#c0392b,#8e2318);color:#fff;border-color:#000}
+#play-root.pl-arena .ar-ab .btn.lv{background:linear-gradient(#2f6fe0,#1d4fb8);color:#fff;border-color:#000}
+/* center line: round medallion and phase pips on the left, your prompt in the middle, Pass round on the right */
+#play-root.pl-arena .ar-center{position:relative;z-index:8;display:flex;align-items:center;gap:10px;min-width:0}
+#play-root.pl-arena .ar-center::before{content:"";position:absolute;left:4%;right:4%;top:50%;height:2px;margin-top:-1px;background:linear-gradient(90deg,transparent,var(--brass) 12%,var(--brass) 88%,transparent);z-index:-1}
+#play-root.pl-arena .ar-med{flex:none;box-sizing:border-box;width:clamp(64px,12.5dvh,110px);height:clamp(64px,12.5dvh,110px);border-radius:50%;background:radial-gradient(#3a2817,#1b130c);border:3px solid var(--brass);box-shadow:0 0 18px #000;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+#play-root.pl-arena .ar-med span{font:600 clamp(.56rem,1.3dvh,.74rem)/1.1 var(--body);letter-spacing:.1em;text-transform:uppercase;color:#d9c7a6}
+#play-root.pl-arena .ar-med span:last-child{letter-spacing:0;text-transform:none;font-weight:700;color:#f3e6cf;font-size:clamp(.7rem,1.6dvh,.88rem)}
+#play-root.pl-arena .ar-med b{font:400 clamp(1.5rem,4.4dvh,2.5rem)/1 "Pirata One",var(--display,serif);color:var(--gold)}
+#play-root.pl-arena .ar-pips{flex:none;display:grid;grid-template-columns:repeat(2,auto);gap:3px}
+#play-root.pl-arena .ar-pips span{font:600 .7rem/1 var(--body);padding:3px 7px;border-radius:999px;background:#0f0a06cc;border:1px solid var(--wood);color:#f3e6cf;opacity:.5;text-align:center}
+#play-root.pl-arena .ar-pips span.on{opacity:1;border-color:var(--gold);color:var(--gold)}
+#play-root.pl-arena .ar-pips small{grid-column:1/-1;font-size:.66rem;color:#a8957a;white-space:nowrap}
+#play-root.pl-arena .ar-pill{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);box-sizing:border-box;width:max-content;max-width:calc(100% - 2*clamp(230px,22vw,330px));display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:6px 10px;padding:6px 18px;min-height:40px;border-radius:24px;background:rgba(15,10,6,.92);border:2px solid var(--gold);box-shadow:0 0 24px rgba(255,193,0,.33);font:700 clamp(.86rem,1.9dvh,1.05rem)/1.2 var(--body);text-align:center;color:#f3e6cf}
+#play-root.pl-arena .ar-pill b{color:var(--gold)}
+#play-root.pl-arena .ar-pill.wait{border-color:var(--wood);color:#d9c7a6;box-shadow:none}
+#play-root.pl-arena .ar-pill.opp{border-color:#a8322a}
+#play-root.pl-arena .ar-pa{display:flex;flex-wrap:wrap;gap:6px;justify-content:center}
+#play-root.pl-arena .ar-pa .btn{min-height:44px;margin:0;padding:4px 14px;font-size:.92rem}
+#play-root.pl-arena .ar-tc{display:flex;flex-wrap:wrap;gap:4px;font-size:.72rem;font-weight:600}
+#play-root.pl-arena .ar-pass{flex:none;margin-left:auto;min-height:52px;padding:0 24px;border-radius:30px;font:800 clamp(1rem,2.2dvh,1.2rem)/1 var(--body);color:#3a2206;background:linear-gradient(180deg,#ffe58a,#f5b82e 55%,#c98a12);border:2px solid #6b4300;box-shadow:0 3px 0 #000,0 0 18px rgba(255,193,0,.35);cursor:pointer;white-space:nowrap}
+#play-root.pl-arena .ar-pass:hover{filter:brightness(1.08)}
+#play-root.pl-arena .ar-pass[disabled]{filter:grayscale(.75) brightness(.55);box-shadow:0 3px 0 #000;cursor:default}
+#play-root.pl-arena .ar-pfx,#play-root.pl-arena .ar-ofx,#play-root.pl-arena .ar-mfx{min-width:0;min-height:0}
+#play-root.pl-arena .ar-pfx{display:flex;flex-direction:column;gap:4px;align-items:flex-end;justify-content:center;height:100%;overflow:hidden;font-size:.72rem}
+#play-root.pl-arena .ar-pfx .pfx{text-align:right}
+/* your hand: fanned along the bottom edge; a card lifts to full height when you point at it */
+html body #play-root.pl-arena .ar-handw{position:absolute;inset:0;--step:min(calc(var(--hcw,140px)*.8),calc((100% - var(--hcw,140px)*1.3)/max(1,var(--n) - 1)))}
+html body #play-root.pl-arena .ar-hand{position:absolute;inset:0;display:block;overflow:visible;padding:0!important;margin:0;gap:0!important;scroll-snap-type:none}
+html body #play-root.pl-arena .ar-hand .hc{position:absolute;top:10px;left:calc(50% + var(--o) * var(--step) - var(--hcw,140px)/2);width:var(--hcw,140px);flex:none;margin:0!important;padding:0;
+  transform:translateY(calc(var(--o2) * 1.6px)) rotate(calc(var(--o) * 1.8deg));transform-origin:50% 140%;transition:transform .16s ease,filter .16s}
+html body #play-root.pl-arena .ar-hand .hc .card{width:100%;margin:0}
+html body #play-root.pl-arena .ar-hand .hc:hover,html body #play-root.pl-arena .ar-hand .hc.lifted,html body #play-root.pl-arena .ar-hand .hc:focus-visible{transform:translateY(calc(var(--lift,40px) * -1)) rotate(calc(var(--o) * 1.8deg));z-index:40!important}
+html body #play-root.pl-arena .ar-hand .ar-empty{position:absolute;left:50%;top:30%;transform:translateX(-50%)}
+/* the opponent's hand: card backs along the top edge, with a count */
+#play-root.pl-arena .ar-ohand{position:absolute;inset:0;--bw:clamp(46px,calc(var(--hcw,140px)*.5),80px);--bstep:calc(var(--bw)*.48)}
+#play-root.pl-arena .ar-back{position:absolute;top:calc(var(--bw)*-.85);left:calc(50% + var(--o) * var(--bstep) - var(--bw)/2);width:var(--bw);height:calc(var(--bw)*1.4);box-sizing:border-box;border-radius:7px;border:2px solid var(--brass);background:repeating-linear-gradient(45deg,#3b2150 0 7px,#2a1638 7px 14px);box-shadow:inset 0 0 0 4px #1a0e22,0 6px 14px rgba(0,0,0,.7);
+  transform:translateY(calc(var(--o2) * -2px)) rotate(calc(var(--o) * -4deg));transform-origin:50% -60%}
+#play-root.pl-arena .ar-back::after{content:"";position:absolute;left:50%;top:50%;width:30%;aspect-ratio:1;transform:translate(-50%,-50%) rotate(45deg);background:linear-gradient(135deg,#bfe9ff,#3e7bfa);border:2px solid #ffe3a3}
+#play-root.pl-arena .ar-hcnt{position:absolute;top:8px;left:calc(50% + var(--n) * var(--bstep) / 2 + var(--bw) / 2 + 10px)}
+/* trials: the boss and the helpers take the top half */
+#play-root.pl-arena .ar-ttop .tr-boss{margin-bottom:6px}
+#play-root.pl-arena .ar-ttop .tr-helpers{margin-bottom:0}
+/* a card resolved by hand opens its panel over the middle of the board */
+#play-root.pl-arena .ar-man{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:35;box-sizing:border-box;width:min(760px,92%);max-height:84%;overflow:auto;padding:12px;border-radius:12px;background:rgba(27,19,12,.97);border:2px solid var(--gold);box-shadow:0 18px 44px rgba(0,0,0,.8)}
+/* the game log: the ⚙ dock's Game log on computers; on tablets the Controls tray's Log button opens it here */
+#play-root.pl-arena .ar-log{display:none}
+html.pl-tablet #play-root.pl-arena .pl-game.ar:not(.nolog) .ar-log{display:flex;position:fixed;right:12px;bottom:72px;z-index:74;height:min(62vh,560px);width:min(400px,calc(100vw - 24px));padding:10px;border-radius:12px;background:linear-gradient(#2e2216,#1b130c);border:2px solid #b8743a;box-shadow:0 18px 44px rgba(0,0,0,.7)}
+#play-root.pl-arena .ar-log .pl-log{flex:1;min-height:0;overflow:auto}
+@media (prefers-reduced-motion:reduce){#play-root.pl-arena .ar-hand .hc{transition:none}#play-root.pl-arena .ar-stack.cand>.ps,#play-root.pl-arena .ar-stack.cand>.pp{animation:none}}
+`;
+function injectCSS(){if(document.getElementById("pl-css"))return;const st=document.createElement("style");st.id="pl-css";st.textContent=CSS+TCSS+ACSS;document.head.appendChild(st)}
 
 /* ---------- decks ---------- */
 const STARTERS=[
@@ -777,6 +926,7 @@ function dockEl(){let d=document.getElementById("pl-dock");if(d)return d;
     <button type="button" data-dk="fs"><span class="ic" aria-hidden="true">⛶</span><span class="lb">Full screen</span></button>
     <button type="button" data-dk="snd" aria-expanded="false"><span class="ic" aria-hidden="true">🔊</span><span class="lb">Sound</span></button>
     <button type="button" data-dk="fx"><span class="ic" aria-hidden="true">✨</span><span class="lb">Animations:</span><b class="fxm">Normal</b></button>
+    <button type="button" data-dk="layout"><span class="ic" aria-hidden="true">▦</span><span class="lb">Layout:</span><b class="lym">Classic</b></button>
     <button type="button" data-dk="log" aria-expanded="false"><span class="ic" aria-hidden="true">📜</span><span class="lb">Game log</span></button>
     <button type="button" data-dk="help" aria-expanded="false"><span class="ic" aria-hidden="true">❔</span><span class="lb">Help</span></button>
     <button type="button" data-dk="leave"><span class="lb">Leave</span></button>
@@ -789,6 +939,7 @@ function dockEl(){let d=document.getElementById("pl-dock");if(d)return d;
     if(k==="menu"){dockMenu()}
     else if(k==="fs"){if(window.CQTablet)CQTablet.fullscreen()}
     else if(k==="fx"){if(window.CQFx)CQFx.cycle()} /* Dec 2: Animations: Normal -> Fast -> Off */
+    else if(k==="layout"){setLayout(layoutPref()==="arena"?"classic":"arena")} /* Dec 18: Board layout Classic / Arena */
     else if(k==="leave"){DOCK.open=false;clickPa(U.spec?"spec-leave":"leave-ask")}
     else if(k==="concede"){DOCK.open=false;clickPa("concede-ask")}
     dockSync()});
@@ -812,6 +963,7 @@ function dockSync(){const d=dockEl(),s=U.s;const inGame=location.hash==="#play"&
   const lv=d.querySelector('[data-dk="leave"]');lv.querySelector(".lb").textContent=U.spec?(U.spec.replay?"Close replay":"Stop watching"):(s&&s.over?"Exit":"Leave");
   d.querySelector('[data-dk="concede"]').hidden=!s||!!s.over||!!U.spec;
   const xb=d.querySelector('[data-dk="fx"]');xb.hidden=!window.CQFx;if(window.CQFx){xb.querySelector(".fxm").textContent=CQFx.label();xb.setAttribute("aria-label","Animations: "+CQFx.label()+". Press to change.");xb.title="How the board shows attacks, damage and cards being played: Normal, Fast or Off"}
+  {const lb=d.querySelector('[data-dk="layout"]');const v=layoutPref();lb.hidden=typeof SKIN==="undefined"||SKIN!=="art";lb.querySelector(".lym").textContent=v==="arena"?(U.arena?"Arena":"Arena (needs a wide screen)"):"Classic";lb.setAttribute("aria-label","Board layout: "+(v==="arena"?"Arena":"Classic")+". Press to change.");lb.title="Board layout: Classic or Arena (Heroes in the middle, pop-ups in the center)"}
   ["snd","log","help"].forEach(k=>d.querySelector(`[data-dk="${k}"]`).setAttribute("aria-expanded",String(DOCK.open&&DOCK.panel===k)));
   d.querySelectorAll(".dk-panel").forEach(p=>{const k=p.dataset.p,on=DOCK.open&&DOCK.panel===k;p.classList.toggle("on",on);p.inert=!on;if(on||k==="log")dockPanel(p,k)})}
 const dkHead=t=>`<h3>${t}<button type="button" class="dk-x" aria-label="Close">✕</button></h3>`;
@@ -1097,7 +1249,7 @@ let lastTouch=0;document.addEventListener("pointerdown",e=>{if(e.pointerType==="
 document.addEventListener("mouseover",e=>{if(Date.now()-lastTouch<1000)return;if(typeof drag!=="undefined"&&drag&&drag.on)return;const hc=e.target.closest&&e.target.closest(".pl-hand .hc");if(hc===hcOn)return;hcPopHide();if(!hc||!matchMedia("(hover:hover)").matches)return;hcOn=hc;
   SND.play("tick");const card=hc.querySelector(".card");if(!card)return;const r=card.getBoundingClientRect(),S=1.4,w=r.width*S,h=r.height*S;
   const d=document.createElement("div");d.className="hc-pop";d.innerHTML=`<div class="hc-3d">${card.outerHTML}</div>`;d.style.width=w+"px";
-  const left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)),top=Math.max(8,r.bottom-h+4);d.style.left=left+"px";d.style.top=top+"px";d.style.setProperty("--s0",(1/S).toFixed(3));d.style.setProperty("--dy",Math.max(0,r.bottom-(top+h))+"px");
+  const left=Math.max(8,Math.min(innerWidth-w-8,r.left+r.width/2-w/2)),top=Math.max(8,(U.arena?Math.min(r.bottom,innerHeight-8):r.bottom)-h+4);d.style.left=left+"px";d.style.top=top+"px";d.style.setProperty("--s0",(1/S).toFixed(3));d.style.setProperty("--dy",Math.max(0,r.bottom-(top+h))+"px");
   /* drawn at the bigger size (not scaled up), so the art and text stay sharp */
   const inner=d.querySelector(".card");if(inner){inner.style.width=w+"px";inner.style.height="auto"}
   document.body.appendChild(d);hcPop=d;hc.classList.add("lifted");try{if(typeof fitArt==="function")fitArt(d)}catch(err){}},true);
@@ -1230,6 +1382,7 @@ function gameFx(s){if(U.fxFor!==U.gameKey){U.fxFor=U.gameKey;U.fxSeen=(s.fx&&s.f
     try{opPops(s,lines)}catch(e){console.warn(e);window.CQPopErr=String(e&&e.stack||e)}}
     try{exhumePops(s)}catch(e){console.warn(e)}
   try{trialsPops(s)}catch(e){console.warn(e)}
+  try{arenaPhasePops(s)}catch(e){console.warn(e)}
   /* chime when the action shifts to the other player (or a new phase starts) */
   const tk=turnKey(s);if(tk!==U.lastTurn){U.lastTurn=tk;SND.play("chime",lines.length?0.5:0)}}
 /* Update 30: opponent action pop-ups. Each opponent "starter" line (plays, activates, attacks, summons, equips, Town) opens a pop-up;
@@ -1308,6 +1461,7 @@ function menuTab(){if(document.getElementById("pl-menutab"))return;const t=docum
   document.body.appendChild(t)}
 const FIT_MQ=matchMedia("(min-width:900px) and (min-height:560px)");
 function fitPlay(root){const g=root&&root.querySelector(".pl-game");if(!g||typeof SKIN==="undefined"||SKIN!=="art")return;
+  if(U.arena){root.style.removeProperty("--hw");root.style.removeProperty("--hcw");arenaFit(root);return}
   if(!FIT_MQ.matches){root.style.removeProperty("--hw");root.style.removeProperty("--hcw");document.documentElement.classList.remove("pl-menu");return}
   menuTab();const de=document.scrollingElement||document.documentElement;
   const board=g.querySelector(".pl-board");const hand=g.querySelector(".pl-hand");
@@ -1324,7 +1478,7 @@ function fitPlay(root){const g=root&&root.querySelector(".pl-game");if(!g||typeo
   if(prev&&best>prev&&best-prev<6)best=prev;
   set(best);U.fitW=best;
   try{if(typeof fitArt==="function")fitArt(hand||root)}catch(e){}}
-let fitT=null;addEventListener("resize",()=>{clearTimeout(fitT);fitT=setTimeout(()=>{U.fitW=0;const r=ROOT();if(r)fitPlay(r)},120)});
+let fitT=null;addEventListener("resize",()=>{clearTimeout(fitT);fitT=setTimeout(()=>{U.fitW=0;U.arFit=null;const r=ROOT();if(r)fitPlay(r)},120)});
 /* Trials loot (Rockbreaker Maul and friends) joins the engine's card database only for accounts with Trials access (admins always) */
 const trialsAccess=()=>{try{return typeof trialsOn==="function"&&trialsOn()}catch(e){return false}};
 function regLoot(){if(trialsAccess()&&typeof TRIALS_LOOT!=="undefined"&&E.addEquipRows)E.addEquipRows(TRIALS_LOOT,typeof TRIALS_LOOT_UPGRADES!=="undefined"?TRIALS_LOOT_UPGRADES:{})}
@@ -1363,7 +1517,7 @@ function release(){if(!U.gone||!U.gone.length)return;const now=Date.now();let wa
   clearTimeout(release.t);if(wait)release.t=setTimeout(release,1200)}
 function paint(s,root){
   const patch=!!(window.CQMorph&&root.dataset.g===String(U.gameKey)&&root.querySelector(":scope>.pl-game"));
-  let html;U.patch=patch;try{html=gameHTML(s)+overHTML(s)+townHTML(s)+tgtPopHTML()}finally{U.patch=false}
+  let html;U.patch=patch;try{html=gameHTML(s)+overHTML(s)+townHTML(s)+(U.arena?"":tgtPopHTML())}finally{U.patch=false}
   let done=false;
   if(patch){try{const t=document.createElement("template");t.innerHTML=html;
       PATCH.out=!!(window.CQFx&&CQFx.out&&CQFx.mode()!=="off"&&!document.hidden);PATCH.gone=[];PATCH.n=0;PATCH.box=new Map();
@@ -1379,11 +1533,17 @@ function repaint(){const root=ROOT();if(!root||location.hash!=="#play"||U.mode==
   if(!s||root.dataset.g!==String(U.gameKey)||!root.querySelector(":scope>.pl-game"))return;
   try{paint(s,root)}catch(e){console.warn(e)}}
 function fxTick(hp){try{release()}catch(e){console.warn(e)}if(hp)repaint()}
+/* Dec 18: Arena is a class on the play root (pl-arena) and on the page (pl-arena-on, for the pop-ups and the corner tabs).
+   Switching layouts draws the board whole (the in-place update only patches one layout) */
+function arenaSet(root,on){const was=!!U.arena;U.arena=!!on;root.classList.toggle("pl-arena",U.arena);document.documentElement.classList.toggle("pl-arena-on",U.arena);
+  if(was!==U.arena){delete root.dataset.g;U.fitW=0;U.arFit=null;U.arFan=null}}
 function render(){const root=ROOT();if(!root)return;injectCSS();regLoot();
+  if(U.mode!=="game")arenaSet(root,false);
   if(U.mode==="lobby"){MUS.sync(false);if(window.CQPop)CQPop.clear();root.innerHTML=lobbyHTML();try{window.CQTablet&&CQTablet.after()}catch(e){}try{dockSync()}catch(e){}return}
   if(U.mode==="room"){root.innerHTML=roomHTML();return}
   if(U.mode==="spec-wait"){root.innerHTML=`<section class="panel"><h2>Joining the game…</h2><p class="pl-note">Waiting for the player's browser to send the board.</p><div class="actions"><button class="btn" data-pa="spec-leave">Cancel</button></div></section>`;return}
-  const s=view();if(!s){root.innerHTML=roomHTML();return}
+  const s=view();if(!s){arenaSet(root,false);root.innerHTML=roomHTML();return}
+  arenaSet(root,arenaOn());
   if(!U.gameKey)U.gameKey="g"+Date.now();mergeLog(s);try{trackBanner(s)}catch(e){console.warn(e)}
   const keepScroll=root.querySelector(".pl-log");const atBottom=!keepScroll||keepScroll.scrollTop+keepScroll.clientHeight>=keepScroll.scrollHeight-20;
   const handEl=root.querySelector(".pl-hand");const hs=handEl?handEl.scrollLeft:0;
@@ -1418,7 +1578,7 @@ function preloadArt(){const s=U.s;if(!s||typeof BYID==="undefined"||typeof artSr
 /* Waiting pop-up (Nov 12, 2026): when the game is waiting for the opponent to respond (a Hidden-card window, a choice, a card resolved by hand),
    a small notice shows in the middle of the screen. It appears after a short delay so instant AI answers don't flash it. */
 function waitPop(s){if(U.spec){const e0=document.getElementById("pl-waitpop");if(e0)e0.remove();return}let el=document.getElementById("pl-waitpop");const pr=s&&s.pend&&s.pend[0];
-  const on=U.mode==="game"&&location.hash==="#play"&&s&&!s.over&&pr&&pr.pid!==U.me&&pr.pid!=null&&pr.pid>=0;
+  const on=!U.arena&&U.mode==="game"&&location.hash==="#play"&&s&&!s.over&&pr&&pr.pid!==U.me&&pr.pid!=null&&pr.pid>=0;
   if(!on){if(el)el.remove();return}
   const who=esc(s.p[pr.pid].name),what=pr.type==="window"?"They may respond with a Hidden card.":pr.type==="manual"?"They're resolving a card by hand.":"They're making a choice.";
   const key=pr.type+"|"+pr.pid+"|"+(s.logN||s.log.length);
@@ -1484,8 +1644,12 @@ function townHTML(s){const me=U.me;if(!s||s.over||s.phase!=="town"||!s.town||s.t
 @media (prefers-reduced-motion:reduce){.pl-town-box,.wp-spin{animation:none}#pl-waitpop{animation:none;opacity:1}}`;document.head.appendChild(st)}
 function lobbyHTML(){const tOn=trialsAccess();if(!tOn&&U.lobby.tab==="trials")U.lobby.tab="ai";
   const tabs=tOn?`<nav class="subtabs pl-ltabs" aria-label="Play modes"><a href="#play" data-pa="ltab" data-t="ai"${U.lobby.tab!=="trials"?' aria-current="page"':""}>Play</a><a href="#play" data-pa="ltab" data-t="trials"${U.lobby.tab==="trials"?' aria-current="page"':""}>Trials</a></nav>`:"";
-  if(tOn&&U.lobby.tab==="trials")return`<h1>Play Riverstead</h1>${tabs}<p class="lede">Trials: team up with AI helper parties against a boss that runs itself from its own deck. Each party has 2 Heroes. See the Trials rules for how bosses, spawns and loot work.</p>${trialsLobbyHTML()}`;
-  return lobbyHTML1(tabs)}
+  if(tOn&&U.lobby.tab==="trials")return`<h1>Play Riverstead</h1>${tabs}<p class="lede">Trials: team up with AI helper parties against a boss that runs itself from its own deck. Each party has 2 Heroes. See the Trials rules for how bosses, spawns and loot work.</p>${trialsLobbyHTML()}${layoutSetHTML()}`;
+  return lobbyHTML1(tabs)+layoutSetHTML()}
+/* Dec 18: Board layout: Classic / Arena (also in the ⚙ dock during a game) */
+function layoutSetHTML(){const v=layoutPref();const art=typeof SKIN!=="undefined"&&SKIN==="art";
+  return`<section class="panel pl-layset"><h2>Board layout</h2><div class="pl-segs" role="group" aria-label="Board layout"><button type="button" class="btn${v==="classic"?" primary":""}" data-pa="layout" data-v="classic" aria-pressed="${v==="classic"}">Classic</button><button type="button" class="btn${v==="arena"?" primary":""}" data-pa="layout" data-v="arena" aria-pressed="${v==="arena"}">Arena</button></div>
+    <p class="pl-note">Arena puts the Heroes in the middle of the board, drops the middle bar, and shows every notification as a pop-up in the center. It's built for an iPad held sideways and needs the Card Art theme${art?"":" (you're using another theme, so games use Classic)"}; on narrow or portrait screens games use Classic. Saved in this browser.</p></section>`}
 function lobbyHTML1(tabs){const ch=deckChoices();const resL=store2.get("cq.play.local",null),resH=store2.get("cq.play.host",null),resG=store2.get("cq.play.guest",null);
   if(!U.lobby.deck||!ch.some(d=>d.id===U.lobby.deck&&d.ok))U.lobby.deck=(ch.find(d=>d.ok)||{}).id||"";
   if(U.lobby.ai===U.lobby.deck&&!U.lobby.aiPicked)U.lobby.ai=U.lobby.deck==="starter:1"?"starter:0":"starter:1";
@@ -1524,6 +1688,7 @@ function roomHTML(){const n=U.net;if(!n)return"";
   <div class="actions"><button class="btn" data-pa="leave">Cancel</button></div></div>`}
 function gameHTML(s){const me=U.me,op=E.opp(me);const opts=legal();
   if(U.logHidden==null){try{U.logHidden=localStorage.getItem("cq.play.log")==="hide"}catch(e){U.logHidden=false}}
+  if(U.arena)return arenaHTML(s,opts);
   if(s.trials)return trialsGameHTML(s,opts);
   return`<div class="pl-game${U.logHidden?" nolog":""}"><button class="btn sm pl-logshow" data-pa="log-toggle" title="Show the game log">Show log</button><div class="pl-board">
     ${zoneHTML(s,op,opts)}
@@ -1535,6 +1700,124 @@ function gameHTML(s){const me=U.me,op=E.opp(me);const opts=legal();
     <div class="pl-log" aria-live="polite">${logHTML(s)}</div>
     <div class="pl-legend"><span>Green ring = Hero acting now</span><span>Red ring = can be targeted</span><span>Tilted = exhausted</span></div>
   </aside></div>`}
+/* ---------- Arena board layout (Dec 18, 2026; build spec "Riverstead Arena board layout") ----------
+   A second board layout, chosen in the lobby or the ⚙ dock (saved as cq.play.layout; Classic stays the default). The board is a
+   mirror: the opponent on top, you on the bottom, a gold center line between. Heroes sit in the middle of each half in party
+   order; there's no middle bar, no position tracker and no per-zone stat bar. Your acting Hero's buttons are in a panel to the
+   left of your Heroes, Pass round is on the right end of the center line, and notifications are center pop-ups (action-pop.js).
+   It's only drawn for your own games in the Card Art theme on a landscape screen at least 900 × 540; anything else (portrait,
+   phones, watching, replays, the tutorial) shows Classic. Nothing about the layout goes over the network. */
+const LKEY="cq.play.layout";
+function layoutPref(){try{return localStorage.getItem(LKEY)==="arena"?"arena":"classic"}catch(e){return"classic"}}
+function setLayout(v){try{localStorage.setItem(LKEY,v==="arena"?"arena":"classic")}catch(e){}U.fitW=0;U.arFit=null;render()}
+const ARENA_MQ=matchMedia("(orientation:landscape) and (min-width:900px) and (min-height:540px)");
+try{ARENA_MQ.addEventListener("change",()=>{if(U.mode==="game")render()})}catch(e){}
+function arenaOn(){return layoutPref()==="arena"&&typeof SKIN!=="undefined"&&SKIN==="art"&&ARENA_MQ.matches&&!U.spec&&!U.tut&&U.mode==="game"}
+const PHASES=[["dawn","Dawn"],["battle","Battle"],["dusk","Dusk"],["town","Town"]];
+function arAuraHTML(s,pl,pid){const max=pl.heroes.reduce((n,h)=>n+(h.dead?0:E.heroStats(s,h).aura),0);const n=Math.max(max,pl.aura);
+  const pips=n<=10?Array.from({length:n},(_,i)=>`<i class="cr${i<pl.aura?"":" off"}"></i>`).join(""):`<i class="cr"></i>`;
+  return`<span class="ar-pl ar-au" data-fx="aura" data-p="${pid}" title="Aura pool: ${pl.aura} left of ${max} (your living Heroes' Aura). Refreshes at Dawn; unspent Aura is lost at Dusk.">${pips}<b>${pl.aura}/${max}</b> Aura</span>${pl.t&&pl.t.sAura?`<span class="ar-pl" title="From Remains: this Aura can only be spent on Summon cards. Lost at Dusk.">+<b>${pl.t.sAura}</b> Summon Aura</span>`:""}`}
+function arGoldHTML(pl,pid){return`<span class="ar-pl ar-gold" data-fx="gold" data-p="${pid}" title="Gold: earned at Dusk, spent in Town"><i class="coin" aria-hidden="true"></i><b>${pl.gold}</b> Gold</span>`}
+function arPilesHTML(s,pl,pid){const mine=pid===U.me;
+  return`<span class="ar-piles"><span class="ar-pl" data-fx="lib" data-p="${pid}" title="Cards left in the library">Library <b>${pl.lib.length}</b></span><button type="button" class="ar-pl" data-pa="disc" data-fx="disc" data-p="${pid}" title="Open the discard pile">Discard <b>${pl.disc.length}</b></button><button type="button" class="ar-pl" data-pa="exile" data-fx="exile" data-p="${pid}" title="Open the exile pile">Exile <b>${pl.exile.length}</b></button>${pl.echo.length?`<button type="button" class="ar-pl on" data-pa="echo" data-fx="echo" data-p="${pid}" title="Echo cards replay at the next Dawn. Click to see the order.">Echo <b>${pl.echo.length}</b></button>`:""}${(pl.stall||[]).length?`<span class="ar-pl" data-fx="stall" data-p="${pid}" title="Set aside with stall counters: ${esc(pl.stall.map(c=>E.stName(c)+(c.n>0?` (${c.n} stall counter${c.n>1?"s":""})`:" (ready to play free)")).join(", "))}">Stalled <b>${pl.stall.length}</b></span>`:""}${mine?`<span class="ar-pl ar-hn" data-fx="hand" data-p="${pid}">Hand <b>${pl.hand.length}</b></span>`:""}</span>`}
+/* name, Initiative, Acting / Passed, and the button that targets the whole party */
+function arWhoHTML(s,pid,cands){const pl=s.p[pid],mine=pid===U.me;
+  const tags=(s.init===pid?'<span class="ar-tag init" title="Has initiative">Initiative</span>':"")+(s.phase==="battle"&&s.prio===pid&&!s.pend.length&&!s.over?'<span class="ar-tag act">Acting</span>':"")+(s.passed[pid]&&s.phase==="battle"?'<span class="ar-tag">Passed</span>':"");
+  const pc=cands.has("P"+pid)?`<button class="btn sm ar-ptgt" data-pa="pick" data-u="P${pid}">Target ${esc(pl.name)}'s party</button>`:"";
+  return`<span class="ar-nm" data-fx="who" data-p="${pid}">${esc(pl.name)}${mine?" (you)":""}</span><span class="ar-tags">${tags}</span>${pc}`}
+/* summons and Pillars: up to 4 shown one by one; past 4, the same name stacks ("×3"); past 4 stacks, pages of 4 with ‹ › */
+function arBfHTML(s,pid,cands){const pl=s.p[pid];arrSync(s);
+  const one=o=>o.kind==="summon"?summonHTML(s,o,cands):(a=>`<span class="pp${cands.has(o.uid)?" cand":""}${a.c}"${a.st?` style="${a.st}"`:""} data-pa="obj" data-u="${o.uid}">${esc(o.name)}</span>`)(arrA(o.uid));
+  let groups;if(pl.bf.length<=4)groups=pl.bf.map(o=>[o]);else{const m=new Map();pl.bf.forEach(o=>{const k=o.kind+"|"+o.name;if(!m.has(k))m.set(k,[]);m.get(k).push(o)});groups=[...m.values()]}
+  const pages=Math.max(1,Math.ceil(groups.length/4));const P=U.arPage||(U.arPage={});const pg=Math.max(0,Math.min(P[pid]||0,pages-1));P[pid]=pg;
+  const hitOn=i=>groups.slice(i*4,i*4+4).some(g=>g.some(o=>cands.has(o.uid)));
+  const tiles=groups.slice(pg*4,pg*4+4).map(g=>g.length===1?one(g[0]):arStackHTML(s,pid,g,cands,one)).join("");
+  const nav=d=>{const to=pg+d;const ok=to>=0&&to<pages;let hit=false;if(ok)for(let i=to;i>=0&&i<pages;i+=d)if(hitOn(i))hit=true;
+    return`<button type="button" class="ar-pg${hit?" cand":""}" data-pa="ar-page" data-p="${pid}" data-d="${d}"${ok?"":" disabled"} aria-label="${d<0?"Previous":"Next"} page of ${esc(pl.name)}'s summons">${d<0?"‹":"›"}</button>`};
+  return`<div class="ar-bf${pages>1?" paged":""}" aria-label="${esc(pl.name)}'s battlefield">${pages>1?nav(-1):""}<div class="ar-tiles">${tiles||'<span class="ar-empty">No summons or Pillars</span>'}</div>${pages>1?nav(1)+`<span class="ar-pgn">${pg+1}/${pages}</span>`:""}</div>`}
+function arStackHTML(s,pid,g,cands,one){const k=pid+"|"+g[0].kind+"|"+g[0].name;const open=U.arFan===k;
+  const sig=o=>JSON.stringify([E.hp(s,o),E.maxHp(s,o),!!o.ex,o.st,(o.ench||[]).map(e=>e.name),!!o.stealth,!!o.imp]);
+  const mixed=new Set(g.map(sig)).size>1,hit=g.some(o=>cands.has(o.uid));
+  /* the top card opens the fan instead of picking itself, so you choose which summon of the stack */
+  const top=one(g[0]).replace(' data-pa="obj"',` data-pa="ar-fan" data-k="${esc(k)}" aria-expanded="${open}" aria-label="${esc(g[0].name)} × ${g.length}: show each one"`).replace(open?/ data-u="[^"]*"/:/$^/,"");
+  return`<div class="ar-stack${hit?" cand":""}${open?" open":""}${mixed?" mixed":""}">${top}<span class="ar-cnt" aria-hidden="true">×${g.length}${mixed?'<i title="Not all the same: open the stack to see each one">≠</i>':""}</span>${open?`<div class="ar-fan" role="group" aria-label="${esc(g[0].name)} stack">${g.map(one).join("")}</div>`:""}</div>`}
+function arHeroesHTML(s,pid,opts,cands){const pl=s.p[pid],mine=pid===U.me;
+  const actor=s.phase==="battle"&&s.prio===pid&&!s.pend.length?E.actorFor(s,pid):null;const nxt=s.phase==="battle"&&!s.over&&!actor?E.actorFor(s,pid):null;
+  return`<div class="pl-heroes ar-heroes">${pl.heroes.map((h,i)=>heroHTML(s,h,i,actor,cands,mine?opts:[],nxt)).join("")}</div>`}
+function arInvHTML(s,pid,cands){const pl=s.p[pid];const slots=E.slots(s,pid);
+  return`<div class="ar-inv${slots>4?" many":""}" aria-label="${esc(pl.name)}'s inventory, ${pl.inv.length} of ${slots}"><span class="ar-invl" data-fx="inv" data-p="${pid}">Inventory ${pl.inv.length}/${slots}</span>${invTiles(s,pid,cands,pid===U.me,slots).join("")}</div>`}
+/* the acting Hero's buttons: Attack, Ability, Level up, Abide, Use item… */
+function arActsHTML(s,opts){const me=U.me;const on=s.phase==="battle"&&s.prio===me&&!s.pend.length&&!s.over&&!U.tgt&&!U.busy&&(opts||[]).length>0;const a=on?E.actorFor(s,me):null;
+  const hb=a?heroActs(s,opts,a):[];const more=on?battleActs(s,opts,true):"";
+  if(!hb.length&&!more)return`<div class="ar-acts none" aria-hidden="true"></div>`;
+  return`<div class="ar-acts" aria-label="${esc(a?a.name+"'s actions":"Your actions")}"><h3>${esc(a?a.name:"Your summons")}</h3><div class="ar-ab">${hb.join("")}${more}</div></div>`}
+function arHandHTML(s,opts){const pl=s.p[U.me];const playable=new Set(opts.filter(o=>o.type==="play").map(o=>{const c=pl.hand.find(x=>x.uid===o.uid);return c&&c.id}));const n=pl.hand.length;
+  const cards=pl.hand.map((c,i)=>{const card=cardOf(c.id);if(!card)return"";const o=i-(n-1)/2;
+    return`<button class="hc${playable.has(c.id)?" ok":""}" data-pa="hand" data-u="${c.uid}" data-cls="${esc(card.cls||"Generic")}" style="--o:${o.toFixed(2)};--o2:${(o*o).toFixed(2)};z-index:${i+1}">${cardHTML(card)}${(()=>{const b=cardCounts(s,c);return b.length?`<span class="cb">${b.join("")}</span>`:""})()}</button>`}).join("");
+  return`<div class="pl-handwrap ar-handw" style="--n:${n}" aria-label="Your hand, ${n} card${n===1?"":"s"}"><div class="pl-hand ar-hand">${cards||'<span class="ar-empty">No cards in hand.</span>'}</div></div>`}
+function arOppHandHTML(s,pid){const pl=s.p[pid];const n=pl.hand.length,k=Math.min(8,n);
+  return`<div class="ar-ohand" style="--n:${k}" aria-label="${esc(pl.name)}'s hand: ${n} card${n===1?"":"s"}">${Array.from({length:k},(_,i)=>{const o=i-(k-1)/2;return`<i class="ar-back" style="--o:${o.toFixed(2)};--o2:${(o*o).toFixed(2)}"></i>`}).join("")}<span class="ar-pl ar-hcnt" data-fx="hand" data-p="${pid}">${n} card${n===1?"":"s"}</span></div>`}
+function arPfxHTML(s,pid){const pl=s.p[pid];const fx=partyFx(s,pl);if(!fx.length||s.over||s.phase==="mull")return"";
+  return`<div class="ar-pfx" aria-label="Party-wide effects">${fx.map(x=>{const c=x.src&&byName(x.src);return`<span class="pfx${pid===U.me?" me":" op"}"><i aria-hidden="true"></i>${x.src?`${c?`<span class="lgc" data-hc="${esc(c.id)}">${esc(x.src)}</span>`:esc(x.src)}: `:""}${esc(x.txt)}</span>`}).join("")}</div>`}
+function arCenterHTML(s,opts){const me=U.me;const m=midState(s,opts,true);U.dockFix=s.over?"":m.fixBtn;
+  const pass=opts.find(o=>o.type==="pass");const pr=s.pend[0];
+  const need=!s.over&&(!!U.tgt||!!(pr&&pr.pid===me)||!!m.acts);
+  const pips=PHASES.map(([k,l])=>`<span class="${s.phase===k?"on":""}">${l}</span>`).join("");
+  return`<div class="ar-med" aria-label="Round ${s.round||"–"}, ${phaseLabel(s)}"><span>Round</span><b>${s.round||"–"}</b><span>${phaseLabel(s)}</span></div>
+    <div class="ar-pips">${pips}${U.net?`<small>Room ${esc(U.net.code)} · ${U.net.peers?"opponent online":"opponent offline"}</small>`:""}</div>
+    <div class="ar-pill${m.wait?" wait":""}${m.oppActing?" opp":""}${need?" need":""}" role="status"><span class="ar-pt">${m.prompt}</span>${m.acts?`<span class="pl-acts ar-pa">${m.acts}</span>`:""}</div>
+    <button type="button" class="btn ar-pass"${pass?` data-pa="do" data-a='${esc(JSON.stringify(pass))}'`:" disabled"} title="${pass?"Pass for the rest of the round":"You can pass when it's your action in the Battle Phase"}">Pass round</button>`}
+function arenaHTML(s,opts){const me=U.me,tr=!!s.trials;const cands=U.tgt?new Set(U.tgt.slots[U.tgt.i].cands):new Set();
+  const pr=s.pend[0];const man=pr&&pr.pid===me&&pr.type==="manual"&&!s.over?manualHTML(s,pr):"";
+  let top;
+  if(tr){const helpers=E.parties(s).filter(p=>p!==me).sort((a,b)=>a-b);
+    top=`<div class="ar-ttop">${bossHTML(s)}<div class="tr-helpers n${helpers.length}">${helpers.map(p=>`<div class="tr-helper">${zoneHTML(s,p,opts)}</div>`).join("")}</div></div>`}
+  else{const op=E.opp(me);
+    top=`<div class="ar-ohandz">${arOppHandHTML(s,op)}</div>
+    <div class="ar-oinfo">${arWhoHTML(s,op,cands)}${arAuraHTML(s,s.p[op],op)}${arGoldHTML(s.p[op],op)}</div>
+    <div class="ar-opile">${arPilesHTML(s,s.p[op],op)}</div>
+    <div class="ar-oinv">${arInvHTML(s,op,cands)}</div>
+    <div class="ar-ohero">${arHeroesHTML(s,op,[],cands)}</div>
+    <div class="ar-obf">${arBfHTML(s,op,cands)}</div>
+    <div class="ar-ofx">${arPfxHTML(s,op)}</div>`}
+  return`<div class="pl-game ar${tr?" trials":""}${U.logHidden?" nolog":""}"><div class="ar-board">
+    ${top}
+    <div class="ar-band" aria-hidden="true"></div>
+    <div class="ar-center">${arCenterHTML(s,opts)}</div>
+    <div class="ar-mbf">${arBfHTML(s,me,cands)}</div>
+    <div class="ar-mfx">${arPfxHTML(s,me)}</div>
+    <div class="ar-macts">${arActsHTML(s,opts)}</div>
+    <div class="ar-mhero">${arHeroesHTML(s,me,opts,cands)}</div>
+    <div class="ar-minv">${arInvHTML(s,me,cands)}</div>
+    <div class="ar-mname">${arWhoHTML(s,me,cands)}${(()=>{const tc=s.over||s.phase==="mull"?[]:turnCounts(s,me);return tc.length?`<span class="ar-tc" aria-label="This turn">${tc.join("")}</span>`:""})()}</div>
+    <div class="ar-mres">${arAuraHTML(s,s.p[me],me)}${arGoldHTML(s.p[me],me)}${arPilesHTML(s,s.p[me],me)}</div>
+    <div class="ar-mhand">${arHandHTML(s,opts)}</div>
+    ${man?`<div class="ar-man">${man}</div>`:""}
+  </div><aside class="pl-side ar-log" aria-label="Game log">
+    <div class="pl-side-h"><button type="button" class="pl-logtab" data-pa="log-toggle" aria-expanded="${!U.logHidden}" title="Hide the game log"><h2>Game log</h2><span aria-hidden="true">▾</span></button><span class="actions"><button class="btn sm" data-pa="export-log" title="Download the full game log as a text file">Export log</button></span></div>
+    <div class="pl-log" aria-live="polite">${logHTML(s)}</div>
+  </aside></div>`}
+/* sizes: one Hero card width (--hw) drives everything; it's the largest that fits the Hero rows (22% of the screen height each)
+   and leaves room at the sides. The hand's card width (--hcw) comes from the hand row (21%). */
+function arenaFit(root){const g=root.querySelector(".pl-game.ar");if(!g)return;const b=g.querySelector(".ar-board");if(!b)return;
+  const W=b.clientWidth,H=b.clientHeight;if(!W||!H)return;const key=W+"x"+H;
+  let asp=U.arAsp||0;
+  if(!asp){const ph=b.querySelector(".ar-heroes .ph");if(ph){g.style.setProperty("--hw","200px");const r=ph.getBoundingClientRect();if(r.width>50)asp=r.height/r.width}}
+  if(asp&&asp>0.6&&asp<2.2)U.arAsp=asp;else asp=1.2;
+  const rowH=H*0.22-6;let hw=Math.floor(Math.min(rowH/asp,(W-300)/5.3,250));hw=Math.max(96,hw);
+  const hcw=Math.round(Math.max(88,Math.min(H*0.21/0.84/1.4,hw*1.05,210)));
+  g.style.setProperty("--hw",hw+"px");g.style.setProperty("--hcw",hcw+"px");
+  /* a lifted hand card rises until its bottom edge is on screen */
+  {const hr=b.querySelector(".ar-mhand"),c=b.querySelector(".ar-hand .hc .card");const ca=c&&c.offsetWidth?c.offsetHeight/c.offsetWidth:1.4;const rh=hr?hr.clientHeight:H*0.21;
+    g.style.setProperty("--lift",Math.max(0,Math.round(hcw*ca+18-rh))+"px")}
+  root.style.setProperty("--hw",hw+"px");root.style.setProperty("--hcw",hcw+"px");U.arFit=key;
+  try{if(typeof fitArt==="function")fitArt(g)}catch(e){}}
+/* Round and phase changes are center pop-ups in Arena ("Round 3 · Dawn"), dismissed like the others */
+document.addEventListener("pointerdown",e=>{if(!U.arFan||!e.target.closest)return;if(e.target.closest(".ar-stack.open")||e.target.closest("[data-pa]"))return;U.arFan=null;render()},true);
+function arenaPhasePops(s){if(!window.CQPop||!U.arena||s.over)return;const k=s.round+"|"+s.phase;
+  if(U.arPhFor!==U.gameKey){U.arPhFor=U.gameKey;U.arPh=k;return}
+  if(U.arPh===k)return;U.arPh=k;if(!PHASES.some(p=>p[0]===s.phase))return;
+  CQPop.push({kind:"phase",who:"Round "+s.round,name:phaseLabel(s),verb:"",dest:"",sub:"",cardId:null,actorU:null,targetU:[]})}
 /* card names in log lines become hover targets (app.js shows the zoomed card) */
 let LOGRE=null,LOGMAP=null;const LOGC=new Map();
 function logRe(){if(LOGRE!==null)return LOGRE;LOGMAP=new Map();try{BYID.forEach((c,k)=>{if(c&&c.name&&k===c.id&&c.face!=="up"&&c.name.length>2&&!LOGMAP.has(c.name))LOGMAP.set(c.name,c.id)})}catch(e){}
@@ -1559,11 +1842,7 @@ function zoneHTML(s,pid,opts){const pl=s.p[pid];const mine=pid===U.me;arrSync(s)
   const nxt=s.phase==="battle"&&!s.over&&!actor?E.actorFor(s,pid):null;
   const heroes=pl.heroes.map((h,i)=>heroHTML(s,h,i,actor,cands,mine?opts:[],nxt)).join("");
   const bf=pl.bf.map(o=>o.kind==="summon"?summonHTML(s,o,cands):(a=>`<span class="pp${cands.has(o.uid)?" cand":""}${a.c}"${a.st?` style="${a.st}"`:""} data-pa="obj" data-u="${o.uid}">${esc(o.name)}</span>`)(arrA(o.uid))).join("")||'<span class="pl-note">No summons or Pillars</span>';
-  const inv=[];for(let i=0;i<slots;i++){const o=pl.inv[i];if(!o){inv.push('<span class="pi">Empty slot</span>');continue}
-    const c=o.kind==="equip"?(o.cls||"Generic"):o.kind==="doll"?"Generic":((E.DB[o.id]||{}).cls||"Generic");
-    const ar=arrA(o.uid);
-    if(o.fd)inv.push(`<button class="pi full fd${U.man&&U.manT===o.uid?" mansel":""}${ar.c}"${ar.st?` style="${ar.st}"`:""} data-pa="obj" data-u="${o.uid}">${mine&&o.id?esc(E.DB[o.id].name)+" (set)":"Face-down card"}</button>`);
-    else inv.push(`<button class="pi full${cands.has(o.uid)?" cand":""}${U.man&&U.manT===o.uid?" mansel":""}${ar.c}" style="${ar.st}--cc:${cc(c)};--ci:${ci(c)}" data-pa="obj" data-u="${o.uid}"><b>${esc(o.name)}</b>${o.kind==="doll"?` <span>${fxHp(o.uid,E.hp(s,o),5)}/5 HP</span>`:""}${o.ctr&&o.ctr.camp!=null?` <span>${o.ctr.camp} counters</span>`:""}${o.ctr&&o.ctr.petal?` <span>${o.ctr.petal} Petal</span>`:""}${o.under&&o.under.length?` <span>${o.under.length} under it</span>`:""}${o.x&&o.x.name&&o.name==="Null Stone"?` <span>Names ${esc(o.x.name)}</span>`:""}${o.ctr&&o.ctr.trophy?` <span>${o.ctr.trophy} Trophy</span>`:""}${s.upg&&s.upg[o.uid]!=null?` <span title="Upgraded at the Blacksmith">Upgraded${E.upgradeCost(o)&&E.upgradeCost(o).x?` +${s.upg[o.uid]}`:""}</span>`:""}${o.exh?` <span title="Exhausted: it readies at Dawn">Exhausted</span>`:""}${invCounts(s,o,pid)}</button>`)}
+  const inv=invTiles(s,pid,cands,mine,slots);
   /* Card Art: the acting Hero's buttons sit at the bottom of the right-hand column */
   let zacts="";if(mine&&actor&&heroArt(E.DB[actor.id])&&s.phase==="battle"&&s.prio===U.me&&!s.pend.length&&!s.over&&!U.tgt&&(opts||[]).length){const hb=heroActs(s,opts,actor);
     if(hb.length)zacts=`<div class="pl-acts zs-acts" aria-label="${esc(actor.name)}'s actions"><span class="zs-who">${esc(actor.name)}</span>${hb.join("")}</div>`}
@@ -1581,6 +1860,14 @@ function zoneHTML(s,pid,opts){const pl=s.p[pid];const mine=pid===U.me;arrSync(s)
     <div class="pl-row"><span class="lbl">Battlefield</span>${bf}</div>
     <div class="pl-row"><span class="lbl" data-fx="inv" data-p="${pid}">Inventory ${pl.inv.length}/${slots}</span>${inv.join("")}</div>${zacts}</div></div>
   </section>`}
+/* Dec 18: the inventory tiles, shared by the Classic zone and the Arena board */
+function invTiles(s,pid,cands,mine,slots){const pl=s.p[pid];
+  const inv=[];for(let i=0;i<slots;i++){const o=pl.inv[i];if(!o){inv.push('<span class="pi">Empty slot</span>');continue}
+    const c=o.kind==="equip"?(o.cls||"Generic"):o.kind==="doll"?"Generic":((E.DB[o.id]||{}).cls||"Generic");
+    const ar=arrA(o.uid);
+    if(o.fd)inv.push(`<button class="pi full fd${U.man&&U.manT===o.uid?" mansel":""}${ar.c}"${ar.st?` style="${ar.st}"`:""} data-pa="obj" data-u="${o.uid}">${mine&&o.id?esc(E.DB[o.id].name)+" (set)":"Face-down card"}</button>`);
+    else inv.push(`<button class="pi full${cands.has(o.uid)?" cand":""}${U.man&&U.manT===o.uid?" mansel":""}${ar.c}" style="${ar.st}--cc:${cc(c)};--ci:${ci(c)}" data-pa="obj" data-u="${o.uid}"><b>${esc(o.name)}</b>${o.kind==="doll"?` <span>${fxHp(o.uid,E.hp(s,o),5)}/5 HP</span>`:""}${o.ctr&&o.ctr.camp!=null?` <span>${o.ctr.camp} counters</span>`:""}${o.ctr&&o.ctr.petal?` <span>${o.ctr.petal} Petal</span>`:""}${o.under&&o.under.length?` <span>${o.under.length} under it</span>`:""}${o.x&&o.x.name&&o.name==="Null Stone"?` <span>Names ${esc(o.x.name)}</span>`:""}${o.ctr&&o.ctr.trophy?` <span>${o.ctr.trophy} Trophy</span>`:""}${s.upg&&s.upg[o.uid]!=null?` <span title="Upgraded at the Blacksmith">Upgraded${E.upgradeCost(o)&&E.upgradeCost(o).x?` +${s.upg[o.uid]}`:""}</span>`:""}${o.exh?` <span title="Exhausted: it readies at Dawn">Exhausted</span>`:""}${invCounts(s,o,pid)}</button>`)}
+  return inv}
 /* ---------- running counts (display only) ---------- */
 function deckNames(pl){const n=new Set();const add=c=>{const d=c&&E.DB[c.id];if(d)n.add(d.name)};
   ["hand","lib","disc","exile"].forEach(z=>(pl[z]||[]).forEach(add));(pl.inv||[]).forEach(o=>{if(o.id)add(o);else if(o.name)n.add(o.name)});
@@ -1666,7 +1953,7 @@ function heroHTML(s,h,i,actor,cands,opts,nxt){const d=E.DB[h.id];const tags=[];
   const cls=`ph${h.ex&&!dead?" ex":""}${dead?" dead":""}${h.surr?" surr":""}${isActor?" actor":""}${cands.has(h.uid)?" cand":""}${U.man&&U.manT===h.uid?" mansel":""}`;
   const hb=isActor&&s.phase==="battle"&&s.prio===U.me&&h.owner===U.me&&!s.pend.length&&!s.over&&!U.tgt&&(opts||[]).length?heroActs(s,opts,h):[];
   const hacts=hb.length?`<div class="pl-acts ph-acts" aria-label="${esc(h.name)}'s actions">${hb.join("")}</div>`:"";
-  const top=`<span class="ph-top"><span>${h.hc?"Last · Hero Construct":(s.trials?["Lead","Closer"]:E.POS)[i]||""}${isActor?' <span class="mark">Acting</span>':""}${nxt&&nxt.uid===h.uid&&!dead?' <span class="nta">Next To Act</span>':""}</span><span>Lv ${h.lvl}</span></span>`;
+  const top=`<span class="ph-top"><span>${U.arena?"":h.hc?"Last · Hero Construct":(s.trials?["Lead","Closer"]:E.POS)[i]||""}${isActor?' <span class="mark">Acting</span>':""}${nxt&&nxt.uid===h.uid&&!dead?' <span class="nta">Next To Act</span>':""}</span><span>Lv ${h.lvl}</span></span>`;
   const extra=`${tags.length?`<span class="tags">${tags.join("")}</span>`:""}${gear?`<span class="tags">${gear}</span>`:""}`;
   if(heroArt(d))return`<div role="button" tabindex="0" class="${cls} hasart hk" style="--cc:${cc(h.cls)};--ci:${ci(h.cls)}" data-pa="obj" data-u="${h.uid}" aria-label="${esc(d.name)}, ${esc(h.cls)} Hero${dead?", dead":""}">
     ${top}${heroCardHTML(s,h,d,st,extra,soul,"",dead?soulBackHTML(h,h.owner===U.me?(opts||[]).filter(o=>o.type==="soul"&&o.hero===h.uid):[],h.owner!==U.me):"" /* Nov 19: opponents' dead heroes show the starfield back too (buttons stay unlit) */,dead)}
@@ -1774,9 +2061,13 @@ function partyFxHTML(s){if(s.over||s.phase==="mull")return"";const chips=[];
   s.p.forEach((pl,pid)=>partyFx(s,pl).forEach(x=>{const c=x.src&&byName(x.src);
     chips.push(`<span class="pfx${pid===U.me?" me":" op"}"><i aria-hidden="true"></i><b>${pid===U.me?"You":esc(pl.name)}</b>${x.src?` · ${c?`<span class="lgc" data-hc="${esc(c.id)}">${esc(x.src)}</span>`:esc(x.src)}`:""}: ${esc(x.txt)}</span>`)}));
   return chips.length?`<div class="pl-pfx" aria-label="Party-wide effects">${chips.join("")}</div>`:""}
-function midHTML(s,opts){const me=U.me;const pr=s.pend[0];let prompt="",acts="",wait=false,fixBtn="";
+/* Dec 18: what the middle bar says and offers, shared by Classic (midHTML) and the Arena center line (ar = Arena: the acting Hero's
+   buttons and Pass round sit elsewhere, and the battle prompt is short) */
+function midState(s,opts,ar){const me=U.me;const pr=s.pend[0];let prompt="",acts="",wait=false,fixBtn="";
   const mineTurn=opts.length>0;
   if(s.over){prompt=(s.winner===me?"🏆 You win!":s.winner<0?"The game is a draw.":`${esc(s.p[s.winner].name)} wins.`)+(s.conceded!=null?(s.conceded===me?" You conceded.":` ${esc(s.p[s.conceded].name)} conceded.`):"")+(s.deckedOut!=null?(s.deckedOut===me?" You had to draw from an empty library.":` ${esc(s.p[s.deckedOut].name)} had to draw from an empty library.`):"");acts=`<button class="btn primary" data-pa="leave">Return to Lobby</button>${U.vsAI?'<button class="btn go" data-pa="rematch">Rematch</button>':""}<button class="btn" data-pa="over-show">Game summary</button><button class="btn" data-pa="export-log" title="Download the full game log as a text file">Export log</button>`}
+  else if(U.tgt&&ar){const tp=document.createElement("div");tp.innerHTML=tgtPopHTML();const w=tp.querySelector(".tp-w"),sel=tp.querySelector(".tp-s");const sl=U.tgt.slots[U.tgt.i];
+    prompt=`<b>${esc(U.tgt.label)}</b> · ${w?w.innerHTML:"Select a target"}${sel?` · ${sel.innerHTML}`:""}`;acts=`${sl.opt?'<button class="btn" data-pa="skip">Skip</button>':""}<button class="btn" data-pa="cancel">Cancel</button>`}
   else if(U.tgt){const sl=U.tgt.slots[U.tgt.i];prompt=`Choose ${esc(sl.label)} for ${esc(U.tgt.label)}${U.tgt.slots.length>1?` (${U.tgt.i+1}/${U.tgt.slots.length})`:""}. Click a highlighted ${sl.k==="player"||sl.k==="enemyPlayer"?"party button":"target"}.`;
     acts=`${sl.opt?'<button class="btn" data-pa="skip">Skip</button>':""}<button class="btn" data-pa="cancel">Cancel</button>`}
   else if(pr&&pr.pid===me){
@@ -1800,9 +2091,12 @@ function midHTML(s,opts){const me=U.me;const pr=s.pend[0];let prompt="",acts="",
   else if(s.phase==="battle"){if(s.prio!==me){wait=true;prompt=`${esc(s.p[s.prio].name)} is acting…`}else{const a=E.actorFor(s,me);const refire=s.bonus&&s.bonus.pid===me&&s.bonus.only==="arrow";const fz=a&&E.forcedTarget(s,a);
       const bb=s.bonus&&s.bonus.pid===me?s.bonus:null;
       prompt=bb&&bb.only==="bard"?`Songweaver: <b>${esc(a?a.name:"")}</b> plays a Bard Tactic or Song (pay its Aura cost); it will be duplicated.`:bb&&bb.rapid?`Rapid Shot: <b>${esc(a?a.name:"")}</b> activates Arrows (Piercing 1), then it's exhausted.`:bb&&bb.free?`Line It Up: <b>${esc(a?a.name:"")}</b> may fire an Arrow for free.`:refire?`Refire: <b>${esc(a?a.name:"")}</b> activates an Arrow (pay its Aura). If it resolves, it returns to your inventory.`:a?`Your action with <b>${esc(a.name)}</b>${s.bonus&&s.bonus.pid===me?" (bonus action)":""}${fz?` — it <b>must attack ${esc(nameOf(fz))}</b> (Arrow of Persuasion)`:""}. ${fz?"It must attack now.":"Play a highlighted card, or choose an action:"}`:"None of your Heroes are ready. You can attack with a summon, surrender a soul, or pass.";
-      acts=battleActs(s,opts);fixBtn=FIX_BTN}}
+      if(ar&&!bb&&!refire)prompt=a?`Your action · <b>${esc(a.name)}</b>${s.bonus&&s.bonus.pid===me?" (bonus action)":""}${fz?` · must attack <b>${esc(nameOf(fz))}</b>`:""}`:"No Hero is ready · attack with a summon, surrender a soul, or pass";
+      acts=ar?"":battleActs(s,opts);fixBtn=FIX_BTN}} /* Arena: every battle button is in the actions panel beside your Heroes (arActsHTML) */
   if(U.busy){wait=true;prompt="Sending…"}
   const oppActing=!s.over&&wait&&!U.busy&&(pr?pr.pid!==me:(s.phase==="battle"&&s.prio!==me)||(s.phase==="town"&&s.town&&s.town.order[s.town.i]!==me));
+  return{prompt,acts,wait,fixBtn,oppActing}}
+function midHTML(s,opts){const me=U.me;const pr=s.pend[0];const{prompt,acts,wait,fixBtn,oppActing}=midState(s,opts,false);
   const oppInfo=oppActing?oppInfoHTML(s):"";
   const ban=""; /* Update 31: the blue "just did" banner is gone; the action pop-ups and the log cover it */
   const posL=s.trials?[[0,"Lead"],[1,"Closer"],[3,"Last"]]:[...E.POS,"Last"].map((p,i)=>[i,p]); /* Trials parties have 2 Heroes: Lead, Closer, Last */
@@ -1869,7 +2163,7 @@ function btn(o,label,cls){return`<button class="btn${cls?" "+cls:""}" data-pa="d
 function heroActs(s,opts,a){const out=[];const me=U.me;if(!a)return out;
   opts.filter(o=>o.type==="attack"&&o.att===a.uid).forEach(o=>out.push(btn(o,"Attack","atk")));
   const lv=opts.filter(o=>o.type==="level");const LV={str:"STR",def:"DEF",aura:"AURA"};
-  if(lv.length===1&&!lv[0].stat)out.push(lvBtn(lv[0],"Level up","lv"));else lv.forEach(o=>out.push(lvBtn(o,`Level up ${LV[o.stat]}`,"lv lv-"+o.stat)));
+  if(lv.length===1&&!lv[0].stat)out.push(lvBtn(lv[0],"Level up","lv"));else lv.forEach(o=>out.push(lvBtn(o,`${U.arena?"Level":"Level up"} ${LV[o.stat]}`,"lv lv-"+o.stat)));
   opts.filter(o=>o.type==="step").forEach(o=>out.push(btn(o,"Abide")));
   opts.filter(o=>o.type==="ability").forEach(o=>{const ab=window.CQ_HERO_SCRIPTS[a.name][o.idx];const c=E.abilityCost(s,me,a,ab);out.push(btn(o,`${ab.label}${c?` (${c} Aura)`:""}`))});
   abWhy(s,opts,a).forEach(x=>out.push(x));
@@ -1879,27 +2173,32 @@ function heroActs(s,opts,a){const out=[];const me=U.me;if(!a)return out;
   opts.filter(o=>o.type==="take").forEach(o=>{const f=E.find(s,o.uid);out.push(btn(o,`Take ${f.o.name} from ${f.hero.name} (${E.eqCost(s,a,f.o)})`))});
   if(opts.some(o=>o.type==="manualAbility")&&/Exhaust|\{A\}:/.test(E.DB[a.id].rules)&&!window.CQ_HERO_SCRIPTS[a.name])out.push(btn({type:"manualAbility"},`Use ${a.name}'s ability (by hand)`));
   return out}
-function battleActs(s,opts){const out=[];const me=U.me;const a=E.actorFor(s,me);
-  const atk=opts.filter(o=>o.type==="attack");atk.forEach(o=>out.push(btn(o,o.att===(a&&a.uid)?"Attack":`${nameOf(o.att)} attacks`,"atk")));
+function battleActs(s,opts,ar){const out=[];const me=U.me;const a=E.actorFor(s,me);
+  /* Dec 18: ar (Arena) leaves out the acting Hero's own buttons (they're in its panel) and Pass (the Pass round button) */
+  const hp=!!(ar&&a);const ho=f=>hp?[]:f;
+  const atk=opts.filter(o=>o.type==="attack"&&!(hp&&o.att===a.uid));
+  if(ar){const by=new Map();atk.forEach(o=>{const n=o.att===(a&&a.uid)?"":nameOf(o.att);if(!by.has(n))by.set(n,[]);by.get(n).push(o)});
+    by.forEach((l,n)=>out.push(btn(l[0],n?`${n} attacks${l.length>1?` (${l.length} ready)`:""}`:"Attack","atk")))}
+  else atk.forEach(o=>out.push(btn(o,o.att===(a&&a.uid)?"Attack":`${nameOf(o.att)} attacks`,"atk")));
   const bands=opts.filter(o=>o.type==="band");if(bands.length){const lead=bands.find(o=>a&&o.att===a.uid)||bands[0];out.push(btn(lead,`Band attack (${E.bandMembers(s,me).length} ready)`,"atk band"))}
   opts.filter(o=>o.type==="useFree").forEach(o=>{const f=E.find(s,o.uid);out.push(btn(o,`Use ${f.o.name} (no action)`))});
   if(opts.some(o=>o.type==="multiBow"))out.push('<button class="btn" data-pa="multi">Multi Bow: destroy Arrows</button>');
-  opts.filter(o=>o.type==="eqAct").forEach(o=>{const f=E.find(s,o.uid);const x=(window.CQ_EQACT||{})[f.o.name];out.push(`<button class="btn" data-pa="eqact" data-u="${o.uid}">${esc(f.o.name)}: ${esc(x?x.label:"use")}</button>`)});
+  ho(opts.filter(o=>o.type==="eqAct")).forEach(o=>{const f=E.find(s,o.uid);const x=(window.CQ_EQACT||{})[f.o.name];out.push(`<button class="btn" data-pa="eqact" data-u="${o.uid}">${esc(f.o.name)}: ${esc(x?x.label:"use")}</button>`)});
   opts.filter(o=>o.type==="playStalled").forEach(o=>{const c=(s.p[me].stall||[]).find(x=>x.uid===o.uid);if(c)out.push(`<button class="btn go" data-pa="do" data-a='${esc(JSON.stringify(o))}' title="Its stall counters are gone: play it without paying its Aura cost">Play ${esc(E.DB[c.id].name)} (Stalled, free)</button>`)});
   opts.filter(o=>o.type==="play"&&s.p[me].disc.some(x=>x.uid===o.uid)).forEach(o=>{const c=s.p[me].disc.find(x=>x.uid===o.uid);out.push(`<button class="btn go" data-pa="play" data-u="${o.uid}" title="Exhume: it was milled this turn, so you may play it from your discard pile (paying its costs)">Play ${esc(E.DB[c.id].name)} (Exhume, ${E.cardCost(s,me,a,E.DB[c.id],0)} Aura)</button>`)});
   opts.filter(o=>o.type==="play"&&s.p[me].exile.some(x=>x.uid===o.uid)).forEach(o=>{const c=s.p[me].exile.find(x=>x.uid===o.uid);out.push(`<button class="btn go" data-pa="play" data-u="${o.uid}">Play ${esc(E.DB[c.id].name)} (Call of Nature)</button>`)});
-  const lv=opts.filter(o=>o.type==="level");const LV={str:"STR",def:"DEF",aura:"AURA"};
+  const lv=ho(opts.filter(o=>o.type==="level"));const LV={str:"STR",def:"DEF",aura:"AURA"};
   if(lv.length===1&&!lv[0].stat)out.push(lvBtn(lv[0],"Level up","lv"));else lv.forEach(o=>out.push(lvBtn(o,`Level up ${LV[o.stat]}`,"lv lv-"+o.stat)));
-  opts.filter(o=>o.type==="step").forEach(o=>out.push(btn(o,"Abide")));
-  opts.filter(o=>o.type==="ability").forEach(o=>{const ab=window.CQ_HERO_SCRIPTS[a.name][o.idx];const c=E.abilityCost(s,me,a,ab);out.push(btn(o,`${ab.label}${c?` (${c} Aura)`:""}`))});
-  abWhy(s,opts,a).forEach(x=>out.push(x));
-  opts.filter(o=>o.type==="use").forEach(o=>{const f=E.find(s,o.uid);if(o.fromHand){const nm=E.DB[f.o.id].name;out.push(btn(o,`Activate ${nm} from hand (${E.handArrowCost(s,me,a,f.o)})`));return}const c=E.itemCost(s,me,a,f.o);out.push(btn(o,`Use ${f.o.name}${c?` (${c})`:""}`))});
-  opts.filter(o=>o.type==="equipInv").forEach(o=>{const f=E.find(s,o.uid);out.push(btn(o,`Equip ${f.o.name} (${E.eqCost(s,a,f.o)})`))});
-  opts.filter(o=>o.type==="take").forEach(o=>{const f=E.find(s,o.uid);out.push(btn(o,`Take ${f.o.name} from ${f.hero.name} (${E.eqCost(s,a,f.o)})`))});
-  out.push('<span class="sep"></span>');
-  if(opts.some(o=>o.type==="manualAbility")&&a&&/Exhaust|\{A\}:/.test(E.DB[a.id].rules)&&!window.CQ_HERO_SCRIPTS[a.name])out.push(btn({type:"manualAbility"},`Use ${a.name}'s ability (by hand)`));
+  ho(opts.filter(o=>o.type==="step")).forEach(o=>out.push(btn(o,"Abide")));
+  ho(opts.filter(o=>o.type==="ability")).forEach(o=>{const ab=window.CQ_HERO_SCRIPTS[a.name][o.idx];const c=E.abilityCost(s,me,a,ab);out.push(btn(o,`${ab.label}${c?` (${c} Aura)`:""}`))});
+  ho(abWhy(s,opts,a)).forEach(x=>out.push(x));
+  ho(opts.filter(o=>o.type==="use")).forEach(o=>{const f=E.find(s,o.uid);if(o.fromHand){const nm=E.DB[f.o.id].name;out.push(btn(o,`Activate ${nm} from hand (${E.handArrowCost(s,me,a,f.o)})`));return}const c=E.itemCost(s,me,a,f.o);out.push(btn(o,`Use ${f.o.name}${c?` (${c})`:""}`))});
+  ho(opts.filter(o=>o.type==="equipInv")).forEach(o=>{const f=E.find(s,o.uid);out.push(btn(o,`Equip ${f.o.name} (${E.eqCost(s,a,f.o)})`))});
+  ho(opts.filter(o=>o.type==="take")).forEach(o=>{const f=E.find(s,o.uid);out.push(btn(o,`Take ${f.o.name} from ${f.hero.name} (${E.eqCost(s,a,f.o)})`))});
+  if(!ar)out.push('<span class="sep"></span>');
+  if(!hp&&opts.some(o=>o.type==="manualAbility")&&a&&/Exhaust|\{A\}:/.test(E.DB[a.id].rules)&&!window.CQ_HERO_SCRIPTS[a.name])out.push(btn({type:"manualAbility"},`Use ${a.name}'s ability (by hand)`));
   if(opts.some(o=>o.type==="skipBonus"))out.push(btn({type:"skipBonus"},s.bonus&&s.bonus.only==="bard"?"Skip (don't play a card)":s.bonus&&s.bonus.queue&&s.bonus.queue.length?"Skip this Ranger":"Skip (don't activate an Arrow)"));
-  else if(opts.some(o=>o.type==="pass"))out.push(`<button class="btn pass" data-pa="do" data-a='${esc(JSON.stringify({type:"pass"}))}'><svg class="pass-ico" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M2 10h11M9 4.5 15 10l-6 5.5" fill="none" stroke="#1f9d48" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass for the round</button>`);
+  else if(!ar&&opts.some(o=>o.type==="pass"))out.push(`<button class="btn pass" data-pa="do" data-a='${esc(JSON.stringify({type:"pass"}))}'><svg class="pass-ico" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true"><path d="M2 10h11M9 4.5 15 10l-6 5.5" fill="none" stroke="#1f9d48" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>Pass for the round</button>`);
   return out.join("")}
 /* Game Help: an expandable holding Rules fix and (online) Give opponent an action */
 function helpHTML(fixBtn){const give=U.net?'<button class="btn sm" data-pa="do" data-a=\'{"type":"giveAction"}\' title="Let your opponent resolve something by hand (a card they control, a choice). Control comes back to you without using your action.">Give opponent an action</button>':"";
@@ -2053,6 +2352,10 @@ function pickX(a,d,sc){const s=view();const pl=s.p[U.me];const actor=E.actorFor(
 /* ---------- events ---------- */
 document.addEventListener("click",e=>{const b=e.target.closest("[data-pa]");if(!b)return;if(!b.closest("#play-root")&&!b.closest("#pl-modal")&&!b.closest("#pl-modtab")&&!b.closest("#pl-dock"))return;
   let k=b.dataset.pa;const s=view();
+  if(U.arFan&&k!=="ar-fan"&&!b.closest(".ar-stack.open .ar-fan")){U.arFan=null;if(k!=="obj"&&k!=="pick")render()}
+  if(k==="ar-fan"){U.arFan=U.arFan===b.dataset.k?null:b.dataset.k;render();return}
+  if(k==="ar-page"){const P=U.arPage||(U.arPage={});const p=+b.dataset.p;P[p]=Math.max(0,(P[p]||0)+(+b.dataset.d));U.arFan=null;render();return}
+  if(k==="layout"){setLayout(b.dataset.v);return}
   if(k==="town-hide"){U.townHide=true;render();return}if(k==="town-show"){U.townHide=false;render();return}
   if(k==="stat"&&(U.tgt||(s&&s.pend[0]&&s.pend[0].type==="manual"&&s.pend[0].pid===U.me))){k="obj"}
   else if(k==="stat"){e.stopPropagation();const u=b.dataset.u,f=b.dataset.f;U.statPop=U.statPop&&U.statPop.u===u&&U.statPop.f===f?null:{u,f};render();return}
@@ -2124,7 +2427,7 @@ document.addEventListener("click",e=>{const b=e.target.closest("[data-pa]");if(!
   if(k==="cancel"){U.tgt=null;render();return}
   if(k==="skip"){const t=U.tgt;if(!t)return;t.picks.push(null);t.i++;if(t.i>=t.slots.length){const a=Object.assign({},t.a,{targets:t.picks});U.tgt=null;send(a)}else{skipEmpty();render()}return}
   if(k==="pick"){pickTarget(b.dataset.u);return}
-  if(k==="obj"){const u=b.dataset.u;if(U.tgt){pickTarget(u);return}
+  if(k==="obj"){const u=b.dataset.u;U.arFan=null;if(U.tgt){pickTarget(u);return}
     if(s.pend[0]&&s.pend[0].type==="manual"&&s.pend[0].pid===U.me){U.manT=U.manT===u?null:u;render();return}
     inspectObj(u);return}
   if(k==="hand"){const c=s.p[U.me].hand.find(x=>x.uid===b.dataset.u);if(!c)return;if(U.tgt){toast("Finish choosing targets first, or press Cancel.");return}

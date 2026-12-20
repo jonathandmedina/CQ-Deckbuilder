@@ -798,7 +798,8 @@ const siteVer=()=>{const e=document.querySelector('script[src*="play-engine.js"]
 async function maybeSaveLog(){const s=U.s,m=U.meta;if(!s||!s.over||!m||!m.setup||!Array.isArray(m.acts)||m.logged)return;const c=sb();if(!c)return;m.logged=true;saveLocal();
   const row={game_id:m.gid,mode:m.mode,players:s.p.map(x=>x.name),winner:s.winner,rounds:s.round,ver:siteVer(),setup:m.setup,actions:m.acts,
     log:s.log.map(l=>[l.r,l.p,l.m]),...(U.match?{match_id:U.match.id,game_no:U.match.n}:{}),ended:s.conceded!=null?"concede":(s.deckedOut!=null?"deckout":"party")};
-  const {error}=await c.from("game_logs").insert(row);
+  const{error}=offAcct()?{error:{message:"offline"}}:await c.from("game_logs").insert(row);
+  if(error&&(offAcct()||isNetErr(error))){outboxAdd({k:"log",gid:m.gid,row});return}
   if(error&&!/duplicate/i.test(error.message)){console.warn("Couldn't save the game log:",error.message);if(!/game_logs|relation|schema cache/i.test(error.message)){m.logged=false;saveLocal()}}}
 /* replay: rebuild the state after the first i actions with the engine itself */
 function replayState(R,i){const st=E.newGame({seed:R.setup.seed,players:R.setup.players.map(x=>({name:x.name,ai:x.ai,deck:x.deck}))});let bad=0;
@@ -1003,13 +1004,39 @@ async function maybeRecord(){const s=U.s,m=U.meta;if(!s||s.trials)return; /* Tri
     rows.push({user_id:(m.mode==="online"&&side===1)?null:((AS()&&S.uid)||null),game_id:m.gid,side,deck_key:await deckKey(d),deck_name:d.name,heroes:d.heroes,cards:d.cards,player_name:(s.p[side].name||"Guest").slice(0,40),mode:m.mode,result:s.winner<0?"draw":(s.winner===side?"win":"loss"),rounds:s.round,stats:recStats(s,side),
       started_at:m.t0?new Date(m.t0).toISOString():null,ended_at:new Date().toISOString(),active_secs:m.t0?Math.min(172800,Math.round((m.act||0)/1000)):null})}
   if(!rows.length){toast("This game wasn't recorded: the deck is missing its three heroes.");return}
+  const error=offAcct()?{message:"offline"}:await insertResults(c,rows);
+  /* Dec 19: offline, the result waits on this device (CQOutbox) and is sent when the connection is back */
+  if(error&&(offAcct()||isNetErr(error))){outboxAdd({k:"result",gid:m.gid,rows});store2.set("cq.play.recorded",done.concat([m.gid]).slice(-300));
+    toast("You're offline. This game's result is saved on this device and goes to Best Decks when you're back online.");return}
+  if(error&&!/duplicate/i.test(error.message)){m.recorded=false;saveLocal();console.warn("Couldn't save the result:",error.message);toast("Couldn't record this game's result: "+error.message);return}
+  store2.set("cq.play.recorded",done.concat([m.gid]).slice(-300));toast(AS()&&S.me?"Result recorded for Best Decks.":"Result recorded for Best Decks. Sign in so your games count on your profile and the Leaderboard.")}
+async function insertResults(c,rows){
   let{error}=await c.from("deck_results").insert(rows);
   /* the stats column may not exist yet: save the result without it */
   /* the time columns (Admin update) may not exist yet: save without them */
   if(error&&/started_at|ended_at|active_secs/i.test(error.message)){({error}=await c.from("deck_results").insert(rows.map(r=>{const x=Object.assign({},r);delete x.started_at;delete x.ended_at;delete x.active_secs;return x})))}
   if(error&&/stats/i.test(error.message)){({error}=await c.from("deck_results").insert(rows.map(r=>{const x=Object.assign({},r);delete x.stats;delete x.started_at;delete x.ended_at;delete x.active_secs;return x})))}
-  if(error&&!/duplicate/i.test(error.message)){m.recorded=false;saveLocal();console.warn("Couldn't save the result:",error.message);toast("Couldn't record this game's result: "+error.message);return}
-  store2.set("cq.play.recorded",done.concat([m.gid]).slice(-300));toast(AS()&&S.me?"Result recorded for Best Decks.":"Result recorded for Best Decks. Sign in so your games count on your profile and the Leaderboard.")}
+  return error}
+/* Dec 19: results and game logs from games that ended offline (localStorage cq.outbox), sent by flush() when the connection is back
+   (offline.js calls it on "online" and after each page load). A row the server turns down for another reason is dropped. */
+const offAcct=()=>typeof S!=="undefined"&&!!S.offAuth;
+const isNetErr=e=>typeof netErr==="function"?netErr(e):/failed to fetch|networkerror|load failed/i.test(String(e&&e.message||""));
+const OUTBOX="cq.outbox",OUTBOX_LOGS=10;
+function outboxAdd(it){let box=store2.get(OUTBOX,[]).filter(x=>!(x.k===it.k&&x.gid===it.gid));box.push(Object.assign({at:Date.now()},it));
+  const logs=box.filter(x=>x.k==="log");if(logs.length>OUTBOX_LOGS){const drop=new Set(logs.slice(0,logs.length-OUTBOX_LOGS));box=box.filter(x=>!drop.has(x))}
+  store2.set(OUTBOX,box.slice(-200))}
+let outboxBusy=false;
+async function outboxFlush(){const c=sb();if(outboxBusy||!c||(typeof navigator!=="undefined"&&navigator.onLine===false))return;
+  if(!store2.get(OUTBOX,[]).length)return;outboxBusy=true;let sent=0;
+  try{if(typeof S!=="undefined"&&S.uid){const{data}=await c.auth.getSession();if(!data||!data.session)return} /* rows name the account: wait for a live sign-in */
+    for(const it of store2.get(OUTBOX,[])){
+      const error=it.k==="result"?await insertResults(c,it.rows):(await c.from("game_logs").insert(it.row)).error;
+      if(error&&isNetErr(error))break;
+      if(error&&!/duplicate/i.test(error.message))console.warn("Dropped an offline "+it.k+":",error.message);else if(it.k==="result")sent++;
+      store2.set(OUTBOX,store2.get(OUTBOX,[]).filter(x=>!(x.k===it.k&&x.gid===it.gid)))}
+    if(sent)toast(`Recorded ${sent} game result${sent===1?"":"s"} from offline play for Best Decks.`)}
+  catch(e){console.warn(e)}finally{outboxBusy=false}}
+window.CQOutbox={flush:outboxFlush,list:()=>store2.get(OUTBOX,[])};
 function recStats(s,side){try{const g=E.gameStats(s);const sd=g.sides[side],od=g.sides[E.opp(side)];
   const o={v:1,rounds:g.rounds,lineup:{start:sd.start,final:sd.final},opp:{start:od.start,final:od.final},dmg:sd.dmg,prev:sd.prev,healer:sd.healer,tot:{dmg:sd.totDmg,prev:sd.totPrev,heal:sd.totHeal},end:s.conceded!=null?"concede":(s.deckedOut!=null?"deckout":(s.winner<0?"draw":"party"))};
   return JSON.stringify(o).length<5500?o:null}catch(e){return null}}
@@ -1657,7 +1684,12 @@ function townHTML(s){const me=U.me;if(!s||s.over||s.phase!=="town"||!s.town||s.t
 function lobbyHTML(){const tOn=trialsAccess();if(!tOn&&U.lobby.tab==="trials")U.lobby.tab="ai";
   const tabs=tOn?`<nav class="subtabs pl-ltabs" aria-label="Play modes"><a href="#play" data-pa="ltab" data-t="ai"${U.lobby.tab!=="trials"?' aria-current="page"':""}>Play</a><a href="#play" data-pa="ltab" data-t="trials"${U.lobby.tab==="trials"?' aria-current="page"':""}>Trials</a></nav>`:"";
   if(tOn&&U.lobby.tab==="trials")return`<h1>Play Riverstead</h1>${tabs}<p class="lede">Trials: team up with AI helper parties against a boss that runs itself from its own deck. Each party has 2 Heroes. See the Trials rules for how bosses, spawns and loot work.</p>${trialsLobbyHTML()}${layoutSetHTML()}`;
-  return lobbyHTML1(tabs)+layoutSetHTML()}
+  return lobbyHTML1(tabs)+layoutSetHTML()+offlineSetHTML()}
+/* Dec 19: Offline play status (assets/offline.js keeps the line current while the lobby is open) */
+function offlineSetHTML(){const O=window.CQOffline;if(!O)return"";const st=O.state();
+  return`<section class="panel pl-offset"><h2>Offline play</h2><p class="pl-note" id="pl-offline-st" aria-live="polite">${esc(O.label())}</p>
+    <div class="actions"><button type="button" class="btn sm" id="pl-offline-go"${st.state==="saving"||st.state==="off"||!O.online()?" disabled":""}>Save now</button></div>
+    <p class="pl-note">Online games, spectating, Best Decks, Community decks and the Leaderboard need a connection. Deck changes and game results from offline play are sent to your account when you're back online.</p></section>`}
 /* Dec 18: Board layout: Classic / Arena (also in the ⚙ dock during a game) */
 function layoutSetHTML(){const v=layoutPref();const art=typeof SKIN!=="undefined"&&SKIN==="art";
   return`<section class="panel pl-layset"><h2>Board layout</h2><div class="pl-segs" role="group" aria-label="Board layout"><button type="button" class="btn${v==="classic"?" primary":""}" data-pa="layout" data-v="classic" aria-pressed="${v==="classic"}">Classic</button><button type="button" class="btn${v==="arena"?" primary":""}" data-pa="layout" data-v="arena" aria-pressed="${v==="arena"}">Arena</button></div>
@@ -1666,7 +1698,7 @@ function lobbyHTML1(tabs){const ch=deckChoices();const resL=store2.get("cq.play.
   if(!U.lobby.deck||!ch.some(d=>d.id===U.lobby.deck&&d.ok))U.lobby.deck=(ch.find(d=>d.ok)||{}).id||"";
   if(U.lobby.ai===U.lobby.deck&&!U.lobby.aiPicked)U.lobby.ai=U.lobby.deck==="starter:1"?"starter:0":"starter:1";
   const opts=(sel,onlyOk)=>ch.map(d=>`<option value="${esc(d.id)}" ${d.id===sel?"selected":""} ${!d.ok?"disabled":""}>${esc(d.name)}</option>`).join("");
-  const online=!!sb();
+  const offline=typeof navigator!=="undefined"&&navigator.onLine===false,online=!!sb()&&!offline; /* Dec 19: no online rooms or player list while offline */
   return`<h1>Play Riverstead</h1>${tabs||""}<p class="lede">Play a full game with the rules enforced: phases, priority by position, Aura, attacks, Hidden cards, Town and Gold. Cards marked <b>AUTO</b> resolve themselves; the few marked <b>BY HAND</b> open a panel where you apply the effect.</p>
   ${resL&&resL.s&&!resL.s.over?`<div class="panel"><b>Game in progress vs AI</b> · Round ${resL.s.round}<div class="actions"><button class="btn primary" data-pa="resume-local">Resume</button><button class="btn" data-pa="drop-local">Discard it</button></div></div>`:""}
   ${resH&&resH.s&&!resH.s.over?`<div class="panel"><b>Online room ${esc(resH.code)}</b> (you're the host) · Round ${resH.s.round}<div class="actions"><button class="btn primary" data-pa="resume-host">Reopen room</button><button class="btn" data-pa="drop-host">Close it</button></div></div>`:""}
@@ -1688,7 +1720,7 @@ function lobbyHTML1(tabs){const ch=deckChoices();const resL=store2.get("cq.play.
       <label>Join with a code<input type="text" data-pa="code" maxlength="5" value="${esc(U.lobby.code)}" placeholder="ABCDE" style="text-transform:uppercase;letter-spacing:.15em"></label>
       <div class="actions"><button class="btn" data-pa="join">Join room</button></div>
       <p class="pl-note">The host's browser runs the rules and keeps the game. Each player only receives what they're allowed to see. Keep this tab open while you play.</p>`
-      :`<p class="pl-note">Online rooms need the site's account service, which isn't reachable right now.</p>`}
+      :offline?`<p class="pl-note">You're offline. Online rooms need a connection; games against the AI still work.</p>`:`<p class="pl-note">Online rooms need the site's account service, which isn't reachable right now.</p>`}
     </section>
     ${online?onlineListHTML()+specGamesHTML():""}
   </div>`}

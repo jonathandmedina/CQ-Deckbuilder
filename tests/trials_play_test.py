@@ -25,13 +25,13 @@ DRIVE = """window.__drive=(until,max)=>{const U=CQPlay,s=U.s,E=CQE,AI=CQAI;let n
   try{U.save();U.render()}catch(e){console.error(e)}return n}"""
 
 def page_for(b, port, access, w=1280, h=900, tablet=False):
-    ctx = b.new_context(viewport={"width": w, "height": h}, has_touch=tablet)
+    ctx = b.new_context(viewport={"width": w, "height": h}, has_touch=tablet, service_workers="block")
     pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("console", lambda m: m.type == "error" and "Failed to load resource" not in m.text and errs.append(m.text))
     def route(r):
         u = r.request.url
-        if "supabase-js" in u: return r.fulfill(status=200, content_type="application/javascript", body=FAKE_SB)
+        if "supabase-js" in u or "/vendor/supabase.js" in u: return r.fulfill(status=200, content_type="application/javascript", body=FAKE_SB)
         if not u.startswith(f"http://127.0.0.1:{port}"): return r.abort()
         return r.continue_()
     pg.route("**/*", route)

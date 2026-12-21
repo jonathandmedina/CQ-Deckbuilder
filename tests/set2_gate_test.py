@@ -26,13 +26,13 @@ def serve():
 
 
 def page_for(b, port, access, width=1280, url="#catalog"):
-    ctx = b.new_context(viewport={"width": width, "height": 900})
+    ctx = b.new_context(viewport={"width": width, "height": 900}, service_workers="block")
     pg = ctx.new_page(); errs = []
     pg.on("pageerror", lambda e: errs.append(str(e)))
     pg.on("console", lambda m: m.type == "error" and "Failed to load resource" not in m.text and errs.append(m.text))
     def route(r):
         u = r.request.url
-        if "supabase-js" in u: return r.fulfill(status=200, content_type="application/javascript", body=FAKE_SB)
+        if "supabase-js" in u or "/vendor/supabase.js" in u: return r.fulfill(status=200, content_type="application/javascript", body=FAKE_SB)
         if not u.startswith(f"http://127.0.0.1:{port}"): return r.abort()
         return r.continue_()
     pg.route("**/*", route)

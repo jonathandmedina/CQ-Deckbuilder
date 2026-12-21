@@ -293,15 +293,44 @@ function rebuildPrompt(){const list=rebuildList();if(!list.length||document.getE
 const CFG=window.CQ_CONFIG||{};
 const SB=(CFG.supabaseUrl&&CFG.supabaseAnonKey&&!/YOUR_/.test(CFG.supabaseUrl+CFG.supabaseAnonKey)&&window.supabase)
   ?window.supabase.createClient(CFG.supabaseUrl,CFG.supabaseAnonKey,{auth:{persistSession:true,autoRefreshToken:true,detectSessionInUrl:true}}):null;
+/* Dec 19: offline play for signed-in players.
+   With no connection an expired sign-in can't be refreshed, so Supabase reports no session but keeps it saved in this browser
+   (it only removes it on sign-out or when the server rejects it). Then S.offAuth is true: the player stays signed in with the
+   decks and Set access last saved on this device (cq.acctdecks.<uid>, cq.access.<uid>), and deck saves and deletes wait in
+   cq.acctpend.<uid> until the connection is back (offline.js calls CQAcctSync; loadDecks sends them first). */
+const netErr=e=>(typeof navigator!=="undefined"&&navigator.onLine===false)||/failed to fetch|networkerror|load failed|network request failed|fetch failed|network connection was lost|internet connection appears to be offline/i.test(String(e&&(e.message||e)||""));
+const SB_KEY=(()=>{try{return"sb-"+new URL(CFG.supabaseUrl).hostname.split(".")[0]+"-auth-token"}catch(e){return""}})();
+function storedSession(){if(!SB||!SB_KEY)return null;try{const v=JSON.parse(localStorage.getItem(SB_KEY)||"null");return v&&v.user&&v.user.id?v:null}catch(e){return null}}
+const pendKey=uid=>"cq.acctpend."+uid;
+function pendGet(uid){const p=store.get(pendKey(uid),null);return p&&p.up&&Array.isArray(p.del)?p:{up:{},del:[]}}
+function pendSet(uid,p){if(Object.keys(p.up).length||p.del.length)store.set(pendKey(uid),p);else try{localStorage.removeItem(pendKey(uid))}catch(e){}}
+const pendCount=uid=>{const p=pendGet(uid);return Object.keys(p.up).length+p.del.length};
+function acctCacheSet(){if(S.mode==="account"&&S.uid)store.set("cq.acctdecks."+S.uid,S.decks)}
+function useCachedDecks(){const c=store.get("cq.acctdecks."+S.uid,null);S.decks=Array.isArray(c)?c:[];
+  if(!S.offTold){S.offTold=true;toast(Array.isArray(c)?"You're offline. Showing your decks saved on this device; changes go to your account when you're back online.":"You're offline, and this device doesn't have a copy of your decks yet. Open Riverstead once with a connection to save them here.")}
+  if(S.view==="decks")render();rebuildPrompt()}
+async function flushPend(uid){const P=pendGet(uid),ups=Object.values(P.up),dels=P.del.slice();if(!ups.length&&!dels.length)return false;
+  if(ups.length){const{error}=await SB.from("decks").upsert(ups.map(d=>({...toRow(d),updated_at:new Date(d.updated||Date.now()).toISOString()})));if(error){console.warn("Couldn't send offline deck changes:",error.message);return false}}
+  if(dels.length){const{error}=await SB.from("decks").delete().in("id",dels);if(error){console.warn("Couldn't send offline deck deletes:",error.message);return false}}
+  const now=pendGet(uid);ups.forEach(d=>{if(now.up[d.id]&&now.up[d.id].updated===d.updated)delete now.up[d.id]});now.del=now.del.filter(x=>!dels.includes(x));pendSet(uid,now);
+  const n=ups.length+dels.length;toast(`Sent ${n} deck change${n===1?"":"s"} made offline to your account.`);return true}
+let acctSyncing=false;
+window.CQAcctSync=async function(){if(!SB||!S.uid||acctSyncing)return;acctSyncing=true;
+  try{const{data}=await SB.auth.getSession(); /* refreshes an expired sign-in now that there's a connection */
+    if(!data||!data.session||data.session.user.id!==S.uid)return;
+    if(S.offAuth){setSession(data.session);return} /* back to a live sign-in: setSession reloads access and decks */
+    if(pendCount(S.uid))await loadDecks()}
+  catch(e){console.warn(e)}finally{acctSyncing=false}};
 S.authMode="signin"; // signin | signup | reset | newpass
 async function initAccount(){
   if(!SB){S.decks=localDecks();renderAcct();render();rebuildPrompt();return}
   SB.auth.onAuthStateChange((ev,session)=>{
     if(ev==="PASSWORD_RECOVERY"){S.authMode="newpass";go("account")}
-    setSession(session);
+    const kept=!session&&ev!=="SIGNED_OUT"?storedSession():null;
+    setSession(session||kept,!!kept);
     if(ev==="SIGNED_IN"||ev==="USER_UPDATED")discordJoin(session);
   });
-  const{data}=await SB.auth.getSession();setSession(data.session);
+  const{data}=await SB.auth.getSession();const kept=data.session?null:storedSession();setSession(data.session||kept,!!kept);
 }
 let lastUid=undefined;
 /* Update 30: Discord. After a Discord sign-in or link, Supabase hands back Discord's access token once (provider_token);
@@ -324,33 +353,42 @@ document.addEventListener("change",async e=>{if(e.target.id!=="dcPub")return;con
 function dcInviteModal(){document.getElementById("dcm")?.remove();const m=document.createElement("div");m.className="modal";m.id="dcm";m.setAttribute("role","dialog");m.setAttribute("aria-modal","true");
   m.innerHTML=`<div class="box"><h2>Join the Riverstead Discord</h2><p>Playtest nights, card previews and rules questions all happen there.</p><div class="actions"><a class="btn dc-btn" href="${DISCORD_INVITE}" target="_blank" rel="noopener">Join the server</a><button type="button" class="btn" data-act="close">Not now</button></div></div>`;
   m.addEventListener("click",e=>{if(e.target===m)m.remove()});$("#layer").appendChild(m)}
-function setSession(session){
-  const u=session&&session.user;
+function setSession(session,offline){
+  const u=session&&session.user;const wasOff=!!S.offAuth;S.offAuth=!!(u&&offline);
   S.uid=u?u.id:null;
   S.me=u?{email:u.email||"",name:(u.user_metadata&&u.user_metadata.display_name)||discordOf(u)||String(u.email||"player").split("@")[0],discord:discordOf(u),hasEmail:(u.identities||[]).some(x=>x.provider==="email")}:null;
   S.mode=u?"account":"local";
-  if(S.uid===lastUid){renderAcct();return}
+  if(S.uid===lastUid){if(u&&wasOff&&!S.offAuth){S.offTold=false;loadAccess();loadDecks()}renderAcct();return}
   lastUid=S.uid;S.commMine=undefined;S.access={admin:false,set2:false,set3:false,trials:false};syncTrials();showAdminLink();if(u)loadAccess();if(window.CQProf)window.CQProf.onSession();
   if(u)loadDecks().then(()=>{try{if(window.CQTut)window.CQTut.onAccount()}catch(e){console.warn(e)}});else{S.decks=localDecks();setTimeout(rebuildPrompt,50)}
   renderAcct();render();
 }
 /* Admin and Set 2 access (Supabase RPC my_access; see "Admin Panel SQL" in the project). Signed out or no SQL yet = no access. */
-async function loadAccess(){const uid=S.uid;let a={admin:false,set2:false,set3:false,trials:false};
-  try{const{data,error}=await SB.rpc("my_access");if(!error&&data)a={admin:!!data.admin,set2:!!(data.set2||data.admin),set3:!!(data.set3||data.admin),trials:!!(data.trials||data.admin)}}catch(e){}
+async function loadAccess(){const uid=S.uid;let a={admin:false,set2:false,set3:false,trials:false},got=false;
+  if(!S.offAuth)try{const{data,error}=await SB.rpc("my_access");if(!error&&data){a={admin:!!data.admin,set2:!!(data.set2||data.admin),set3:!!(data.set3||data.admin),trials:!!(data.trials||data.admin)};got=true}}catch(e){}
+  /* Dec 19: offline (or the check failed), use the access last saved on this device */
+  if(got)store.set("cq.access."+uid,a);else{const c=store.get("cq.access."+uid,null);if(c&&typeof c==="object")a={admin:!!c.admin,set2:!!c.set2,set3:!!c.set3,trials:!!c.trials}}
   if(uid!==S.uid)return;S.access=a;syncTrials();showAdminLink();if(["catalog","build","admin","rules","quickstart","trials-rules","set2-rules","set3-rules","best","community","decks","changelog","leaderboard","player"].includes(S.view))render()}
 function showAdminLink(){const l=document.getElementById("adminTab");if(l)l.hidden=!(S.access&&S.access.admin)}
 async function loadDecks(){
   /* own decks only (the profiles update adds a public-read policy, so filter by user); is_private may not exist before the Profiles SQL runs */
   /* update 30: the decks.log column (Deck log) may not exist until "Deck Log SQL" runs; is_private may not exist before the Profiles SQL */
-  const sel=c=>SB.from("decks").select(c).eq("user_id",S.uid).order("updated_at",{ascending:false});
+  if(S.offAuth){useCachedDecks();return}
+  const uid=S.uid;
+  const sel=c=>SB.from("decks").select(c).eq("user_id",uid).order("updated_at",{ascending:false});
   /* Nov 24: decks.side (sideboard) needs the "Game Logs & Sideboards SQL"; until then sideboards stay in this browser */
-  let{data,error}=await sel("id,name,heroes,cards,updated_at,is_private,log,side");S.sideCol=!error;
-  if(error&&/\bside\b/.test(error.message))({data,error}=await sel("id,name,heroes,cards,updated_at,is_private,log"));
+  let cols="id,name,heroes,cards,updated_at,is_private,log,side";
+  let{data,error}=await sel(cols);if(error&&netErr(error)){useCachedDecks();return}S.sideCol=!error;
+  if(error&&/\bside\b/.test(error.message))({data,error}=await sel(cols="id,name,heroes,cards,updated_at,is_private,log"));
   S.logCol=!error;
-  if(error&&/\blog\b/.test(error.message))({data,error}=await sel("id,name,heroes,cards,updated_at,is_private"));
-  if(error&&/is_private/.test(error.message))({data,error}=await sel("id,name,heroes,cards,updated_at"));
-  if(error){toast("Couldn't load your decks. Check your connection and reload.");return}
+  if(error&&/\blog\b/.test(error.message))({data,error}=await sel(cols="id,name,heroes,cards,updated_at,is_private"));
+  if(error&&/is_private/.test(error.message))({data,error}=await sel(cols="id,name,heroes,cards,updated_at"));
+  if(error){if(netErr(error)){useCachedDecks();return}toast("Couldn't load your decks. Check your connection and reload.");return}
+  /* Dec 19: deck changes made offline go up first, then the list is read again */
+  if(pendCount(uid)&&await flushPend(uid)){const again=await sel(cols);if(!again.error)data=again.data}
+  if(uid!==S.uid)return;S.offTold=false;
   S.decks=data.map(r=>({id:r.id,name:r.name,heroes:r.heroes||[],cards:r.cards||{},updated:Date.parse(r.updated_at)||0,log:Array.isArray(r.log)&&r.log.length?r.log:logLocal(r.id),side:cloneSide(r.side)||cloneSide(sideLocal(r.id)),...(typeof r.is_private==="boolean"?{priv:r.is_private}:{})}));
+  acctCacheSet();
   const fixed=S.decks.filter(fixRenames);
   if(fixed.length)SB.from("decks").upsert(fixed.map(d=>({...toRow(d),updated_at:new Date(d.updated||Date.now()).toISOString()}))).then(({error})=>{if(!error)toast(`Updated ${fixed.length} saved deck${fixed.length===1?"":"s"} for renamed cards.`)});
   if(S.view==="decks")render();
@@ -373,17 +411,24 @@ function withLog(d){const prev=S.decks.find(x=>x.id===d.id);const old=(prev&&pre
 async function persistDeck(d){
   withLog(d);
   if(S.mode==="account"){if(!S.logCol)logLocalSet(d.id,d.log);if(!S.sideCol)sideLocalSet(d.id,cloneSide(d.side));
-    const{error}=await SB.from("decks").upsert(toRow(d));
-    if(error){toast("Couldn't save to your account: "+error.message);throw error}
+    /* Dec 19: offline, the save is kept on this device and sent when the connection is back ("pending") */
+    const{error}=S.offAuth?{error:{message:"offline"}}:await SB.from("decks").upsert(toRow(d));
+    const later=!!error&&(S.offAuth||netErr(error));
+    if(error&&!later){toast("Couldn't save to your account: "+error.message);throw error}
     const i=S.decks.findIndex(x=>x.id===d.id);const rec={...d,cards:{...d.cards},heroes:d.heroes.slice(),side:cloneSide(d.side),log:(d.log||[]).slice(),updated:Date.now()};if(i>=0&&typeof S.decks[i].priv==="boolean")rec.priv=S.decks[i].priv;else if(S.decks.some(x=>typeof x.priv==="boolean"))rec.priv=false;
-    if(i>=0)S.decks.splice(i,1);S.decks.unshift(rec);return "account";
+    if(i>=0)S.decks.splice(i,1);S.decks.unshift(rec);
+    if(later){const P=pendGet(S.uid);P.up[rec.id]=rec;P.del=P.del.filter(x=>x!==rec.id);pendSet(S.uid,P)}
+    acctCacheSet();return later?"pending":"account";
   }
   const list=localDecks().filter(x=>x.id!==d.id);
   list.unshift({...d,cards:{...d.cards},heroes:d.heroes.slice(),side:cloneSide(d.side),log:(d.log||[]).slice(),updated:Date.now()});
   store.set("cq.decks",list);S.decks=list;return "local";
 }
 async function removeDeck(id){
-  if(S.mode==="account"){const{error}=await SB.from("decks").delete().eq("id",id);if(error){toast("Couldn't delete that deck. Try again.");return}S.decks=S.decks.filter(d=>d.id!==id)}
+  if(S.mode==="account"){const{error}=S.offAuth?{error:{message:"offline"}}:await SB.from("decks").delete().eq("id",id);
+    if(error&&!(S.offAuth||netErr(error))){toast("Couldn't delete that deck. Try again.");return}
+    if(error){const P=pendGet(S.uid);delete P.up[id];if(!P.del.includes(id))P.del.push(id);pendSet(S.uid,P)}
+    S.decks=S.decks.filter(d=>d.id!==id);acctCacheSet()}
   else{const l=localDecks().filter(x=>x.id!==id);store.set("cq.decks",l);S.decks=l}
   toast("Deck deleted.");render();
 }
@@ -912,7 +957,7 @@ async function exportDeckPNG(d){warnHidden(d);
   busy(true,"Drawing the deck image…");await loadFonts();
   const host=document.createElement("div");host.className="png-sheet";
   try{
-    if(!window.htmlToImage)await new Promise((ok,no)=>{const s=document.createElement("script");s.src="https://cdn.jsdelivr.net/npm/html-to-image@1.11.11/dist/html-to-image.js";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
+    if(!window.htmlToImage)await new Promise((ok,no)=>{const s=document.createElement("script");s.src=ICON_BASE+"vendor/html-to-image.js?v=1.11.11";s.onload=ok;s.onerror=no;document.head.appendChild(s)});
     const me=myIdentity();
     const stack=e=>`<div class="vs-stack" style="--n:${e.q}">${Array.from({length:e.q},(_,i)=>`<div class="vs-card" style="--i:${i}">${cardHTML(e.c,{nozoom:true})}</div>`).join("")}${e.q>1?`<span class="vs-q">×${e.q}</span>`:""}</div>`;
     const groups=VIS_GROUPS.map(([g,label])=>{const l=es.filter(e=>visGroup(e.c)===g);return l.length?`<section class="vs-g"><h3>${label} <span>${l.reduce((a,e)=>a+e.q,0)}</span></h3><div class="vs-row">${l.map(stack).join("")}</div></section>`:""}).join("");
@@ -1556,14 +1601,14 @@ document.addEventListener("click",async e=>{
     m.innerHTML=`<div class="box"><h2>Save this deck first?</h2><p>“${esc(d.name||"Untitled deck")}” has unsaved changes. Save it before starting a new deck?</p><div class="actions newdeck-acts"><button type="button" class="btn primary go" data-act="new-deck-save">Save and start new</button><button type="button" class="btn" data-act="new-deck-go">Don't save</button><button type="button" class="btn" data-act="close">Cancel</button></div></div>`;
     l.appendChild(m);m.addEventListener("click",ev=>{if(ev.target===m)m.remove()});return}
   else if(a==="new-deck-save"){const d=S.deck;d.name=(d.name||"").trim()||"Untitled deck";b.disabled=true;
-    try{const where=await persistDeck(d);toast(where==="account"?"Deck saved to your account. New deck started.":"Deck saved in this browser. New deck started.")}catch(err){b.disabled=false;return}
+    try{const where=await persistDeck(d);toast(where==="account"?"Deck saved to your account. New deck started.":where==="pending"?"Deck saved on this device; it goes to your account when you're back online. New deck started.":"Deck saved in this browser. New deck started.")}catch(err){b.disabled=false;return}
     b.closest(".modal")?.remove();S.deck=blankDeck();S.dirty=false;S.b.step="heroes";saveDraft();go("build");render()}
   else if(a==="new-deck"||a==="new-deck-go"){if(a==="new-deck-go")b.closest(".modal")?.remove();if(S.dirty&&a==="new-deck"&&!b.dataset.sure){b.dataset.sure="1";b.textContent="Discard unsaved changes?";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent=b.closest(".deckpanel")?"New deck":"Start over"}},3500);return}
     S.deck=blankDeck();S.dirty=false;S.b.step="heroes";saveDraft();go("build");render()}
   else if(a==="new-party"){if(!trialsOn())return;b.closest(".modal")?.remove();if(S.dirty&&!b.dataset.sure&&HN(S.deck)+deckTotal(S.deck)>0){b.dataset.sure="1";b.textContent="Discard unsaved changes?";setTimeout(()=>{if(b.isConnected){delete b.dataset.sure;b.textContent="New Trials party"}},3500);return}
     S.deck=Object.assign(blankDeck(),{name:"Untitled Trials party",heroes:[null,null],trials:true});S.dirty=false;S.b.step="heroes";S.b.target=null;S.b.swap=null;saveDraft();go("build");render()}
   else if(a==="save"){const d=S.deck;d.name=(d.name||"").trim()||"Untitled deck";b.disabled=true;
-    try{const where=await persistDeck(d);S.dirty=false;saveDraft();toast(where==="account"?"Deck saved to your account.":"Deck saved in this browser.")}catch(err){}
+    try{const where=await persistDeck(d);S.dirty=false;saveDraft();toast(where==="account"?"Deck saved to your account.":where==="pending"?"Deck saved on this device. It goes to your account when you're back online.":"Deck saved in this browser.")}catch(err){}
     render()}
   else if(a==="open"){const d=S.decks.find(x=>x.id===id);if(!d)return;if(isTrialsDeck(d)&&!trialsOn())return;S.deck={id:d.id,name:d.name,heroes:d.heroes.slice(),cards:{...d.cards},side:cloneSide(d.side),...(isTrialsDeck(d)?{trials:true}:{})};S.dirty=false;S.b.step=HN(d)===HSLOTS(d)?"cards":"heroes";saveDraft();go("build")}
   else if(a==="dup"){const d=S.decks.find(x=>x.id===id);if(!d)return;const c={id:newId(),name:d.name+" (copy)",heroes:d.heroes.slice(),cards:{...d.cards},side:cloneSide(d.side)};try{await persistDeck(c);toast("Deck duplicated.")}catch(err){}render()}
